@@ -1,0 +1,3094 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Demian RPG Tavern</title>
+<style>
+*{box-sizing:border-box;}
+.loading-container{text-align:center;}
+.torch{position:relative;width:20px;height:60px;margin:15px auto 0;background:linear-gradient(#5a3b1e,#2e1d0f);border-radius:5px;}
+.flame{position:absolute;top:-30px;left:50%;transform:translateX(-50%);width:20px;height:30px;background:radial-gradient(circle,#ffcc00,#ff6600,transparent);border-radius:50%;animation:flicker .2s infinite alternate;box-shadow:0 0 20px orange,0 0 40px red;}
+.loading-text{margin-top:15px;font-size:18px;letter-spacing:1px;animation:glowText 1s infinite alternate;}
+@keyframes glowText{from{opacity:.6}to{opacity:1}}
+@keyframes flicker{from{transform:translateX(-50%) scale(1);opacity:.8}to{transform:translateX(-50%) scale(1.2);opacity:1}}
+body{margin:0;min-height:100vh;font-family:Georgia,serif;background:radial-gradient(circle at 50% 20%,rgba(255,220,150,.35),transparent 45%),radial-gradient(circle at 20% 80%,rgba(255,140,80,.15),transparent 55%),radial-gradient(circle at 80% 70%,rgba(255,120,60,.12),transparent 60%),linear-gradient(180deg,#120a07,#2f1c12,#0b0503);color:#f5e6c8;text-align:center;padding:40px 10px;overflow-x:hidden;}
+.slider{display:flex;align-items:center;justify-content:center;gap:10px;}
+.slide{display:none;}.slide.active{display:block;}
+.arrow{cursor:pointer;font-size:20px;padding:5px 10px;border-radius:50%;background:rgba(255,200,120,.2);border:1px solid rgba(255,200,120,.5);}
+body::before{content:"";position:fixed;top:15%;left:50%;transform:translateX(-50%);width:450px;height:450px;background:radial-gradient(circle,rgba(255,220,140,.25),rgba(255,160,80,.08),transparent 70%);filter:blur(40px);animation:floatLight 6s ease-in-out infinite;z-index:0;}
+@keyframes floatLight{0%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(25px)}100%{transform:translateX(-50%) translateY(0)}}
+.menu-box,#pageContent{position:relative;z-index:1;width:520px;max-width:95%;margin:20px auto;padding:28px;border-radius:22px;background:rgba(20,10,5,.88);border:1px solid rgba(255,200,120,.35);box-shadow:0 0 25px rgba(0,0,0,.7),0 0 40px rgba(255,180,80,.25),0 0 80px rgba(212,175,55,.12);}
+h1{font-size:34px;letter-spacing:2px;color:#ffe6b3;text-shadow:0 0 10px rgba(255,220,150,.8),0 0 25px rgba(255,160,60,.4),0 0 40px rgba(212,175,55,.3);}
+.btn,.music-select{display:block;width:100%;margin:10px 0;padding:14px;font-size:18px;font-weight:bold;color:#f5e6c8;background:linear-gradient(180deg,#7a4b22,#2a160e);border:1px solid rgba(255,200,120,.5);border-radius:14px;cursor:pointer;transition:.25s ease;box-shadow:0 0 15px rgba(255,180,80,.15),inset 0 0 15px rgba(255,180,80,.08);}
+.btn:hover{transform:scale(1.04);box-shadow:0 0 25px rgba(255,200,120,.35),0 0 45px rgba(255,160,60,.2);}
+.trophy{display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(255,200,120,.12);border:1px solid rgba(255,200,120,.5);box-shadow:0 0 15px rgba(255,180,80,.25);font-size:14px;margin-bottom:10px;}
+.coin-badge{display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(255,215,0,.15);border:1px solid rgba(255,215,0,.6);box-shadow:0 0 15px rgba(255,215,0,.3);font-size:14px;margin-bottom:10px;color:#ffd700;font-weight:bold;}
+#popup{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);justify-content:center;align-items:center;z-index:999;}
+#popupBox{background:rgba(20,10,5,.95);border:1px solid #d4af37;padding:40px;border-radius:18px;}
+img{width:120px;margin:6px;border-radius:10px;}
+video{width:250px;border-radius:10px;margin-top:10px;}
+.bubble{position:fixed;bottom:-50px;width:10px;height:10px;background:rgba(255,220,150,.35);border-radius:50%;pointer-events:none;z-index:0;animation:rise 6s linear infinite;box-shadow:0 0 10px rgba(255,200,120,.4);}
+@keyframes rise{0%{transform:translateY(0) scale(.5);opacity:0}10%{opacity:1}100%{transform:translateY(-110vh) scale(1.2);opacity:0}}
+.rarity-common{color:#7CFC7C}.rarity-uncommon{color:#4da6ff}.rarity-rare{color:#b266ff}
+.rarity-epic{color:#ff8800;font-weight:bold;animation:glowEpic 1.3s infinite alternate}
+.rarity-legendary{color:#ffd700;font-weight:bold;animation:glowLegend 1.5s infinite alternate}
+.rarity-mythic{color:#ff4dff;font-weight:bold;animation:glowMythic 1.2s infinite alternate}
+.rarity-secret{color:#fff;background:linear-gradient(90deg,#000,#444,#000);padding:2px 6px;border-radius:6px;animation:glitch .3s infinite alternate}
+@keyframes glowEpic{from{text-shadow:0 0 5px #ff8800}to{text-shadow:0 0 20px #ff8800,0 0 40px #ff5500,0 0 60px #ff2200}}
+@keyframes glowLegend{from{text-shadow:0 0 5px #ffd700}to{text-shadow:0 0 20px #ffd700,0 0 40px #ffaa00}}
+@keyframes glowMythic{from{text-shadow:0 0 5px #ff4dff}to{text-shadow:0 0 25px #cc00ff,0 0 50px #9900ff}}
+@keyframes glitch{from{transform:translateX(0)}to{transform:translateX(1px)}}
+.char-rank-norank,.char-rank--{color:#666;font-style:italic;}
+.char-rank-e{color:#aaa}.char-rank-d{color:#7CFC7C}.char-rank-c{color:#4da6ff}.char-rank-b{color:#b266ff}
+.char-rank-a{color:#ff8800;font-weight:bold;text-shadow:0 0 8px #ff8800}
+.char-rank-s{color:#ffd700;font-weight:bold;animation:glowLegend 1.5s infinite alternate}
+.char-rank-s\+{color:#ffaa00;font-weight:bold;text-shadow:0 0 8px #ffaa00,0 0 20px #ff8800;animation:glowLegend 1.5s infinite alternate}
+.char-rank-ss{color:#ff4dff;font-weight:bold;animation:glowMythic 1.2s infinite alternate}
+.char-rank-ss\+{color:#dd00ff;font-weight:bold;text-shadow:0 0 8px #dd00ff,0 0 20px #aa00ff;animation:glowMythic 1.2s infinite alternate}
+.char-rank-sss{background:linear-gradient(90deg,#ff0,#f0f,#0ff,#ff0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:bold;animation:rainbow 1s linear infinite}
+.char-rank-sss\+{background:linear-gradient(90deg,#fff,#ff0,#f0f,#0ff,#fff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:bold;animation:rainbow .6s linear infinite;filter:drop-shadow(0 0 8px #fff)}
+.char-rank-z{background:linear-gradient(90deg,#000,#ff0000,#000,#ff0000);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:bold;animation:zRank .4s linear infinite;letter-spacing:4px}
+@keyframes zRank{0%{filter:hue-rotate(0deg) drop-shadow(0 0 12px #ff0000)}50%{filter:hue-rotate(180deg) drop-shadow(0 0 20px #ff00ff)}100%{filter:hue-rotate(360deg) drop-shadow(0 0 12px #ff0000)}}
+.dungeon-map{display:grid;gap:6px;margin:10px 0;}
+.map-cell{aspect-ratio:1/1;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;transition:.2s;border:2px solid transparent;}
+.map-cell:hover{transform:scale(1.1);}
+.map-cell.empty{background:rgba(255,255,255,.03);cursor:default;}
+.map-cell.room{background:rgba(50,30,10,.7);border-color:rgba(255,200,80,.4);}
+.map-cell.boss{background:rgba(80,0,0,.7);border-color:rgba(255,50,50,.7);}
+.map-cell.treasure{background:rgba(20,50,20,.7);border-color:rgba(100,255,100,.5);}
+.map-cell.start{background:rgba(20,20,80,.7);border-color:rgba(80,120,255,.6);}
+.map-cell.current{box-shadow:0 0 15px #ffd700;border-color:#ffd700 !important;}
+.map-cell.visited{opacity:.45;}
+.map-cell.locked{filter:grayscale(1);opacity:.25;cursor:not-allowed;}
+.sell-item{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:10px;background:rgba(0,0,0,.45);cursor:pointer;transition:.15s;position:relative;}
+.sell-item.selected{box-shadow:0 0 12px #ffd700 !important;}
+.sell-check{position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;background:#ffd700;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;color:#000;opacity:0;}
+.sell-item.selected .sell-check{opacity:1;}
+/* Battle scene */
+.battle-scene{display:flex;align-items:center;justify-content:space-around;padding:16px;background:rgba(0,0,0,.4);border-radius:14px;border:1px solid rgba(255,100,50,.3);margin:10px 0;}
+.monster-card{text-align:center;flex:1;}
+.hp-bar-wrap{background:rgba(255,255,255,.1);border-radius:999px;height:8px;width:80%;margin:4px auto;overflow:hidden;}
+.hp-bar{height:100%;border-radius:999px;background:linear-gradient(90deg,#ff4444,#ff8800);transition:.4s;}
+.vs-text{font-size:22px;font-weight:bold;color:#ffd700;text-shadow:0 0 10px #ffd700;}
+/* Item slot style */
+.item-slot{width:100%;aspect-ratio:1/1;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:rgba(0,0,0,.4);}
+</style>
+</head>
+
+<audio id="swordSfx" src="sword.mp3"></audio>
+<audio id="castSfx" src="cast.mp3"></audio>
+<audio id="catchSfx" src="catch.mp3"></audio>
+
+<!-- INDEX MODAL (Fish) -->
+<div id="indexModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;justify-content:center;align-items:center;">
+  <div style="width:90%;max-width:500px;background:rgba(20,10,5,.95);border:1px solid gold;border-radius:15px;padding:15px;color:#f5e6c8;position:relative;max-height:80vh;overflow-y:auto;">
+    <button onclick="closeIndex()" style="position:absolute;top:10px;right:10px;background:red;color:#fff;border:none;border-radius:5px;padding:5px 10px;cursor:pointer;">X</button>
+    <div id="indexContent"></div>
+  </div>
+</div>
+
+<!-- ITEM INDEX MODAL (Battle drops) -->
+<div id="itemIndexModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;justify-content:center;align-items:center;">
+  <div style="width:90%;max-width:500px;background:rgba(20,10,5,.95);border:1px solid #b266ff;border-radius:15px;padding:15px;color:#f5e6c8;position:relative;max-height:80vh;overflow-y:auto;">
+    <button onclick="closeItemIndex()" style="position:absolute;top:10px;right:10px;background:#6600aa;color:#fff;border:none;border-radius:5px;padding:5px 10px;cursor:pointer;">X</button>
+    <div id="itemIndexContent"></div>
+  </div>
+</div>
+
+<body>
+<!-- MENU -->
+<div class="menu-box">
+  <h1>🍺 DIY TAVERN 🍺</h1>
+  <p>🐻‍❄️ICE BEAR GUILD🐻‍❄️</p>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
+    <div class="coin-badge">🪙 <span id="menuCoin">0</span></div>
+    <div class="trophy">🏆 <span id="menuTrophy">0</span></div>
+    <div class="trophy">🎖 <span id="menuRank">Newbie</span></div>
+    <div class="trophy">⚔ <span id="menuCharRank">—</span></div>
+  </div>
+  <button class="btn" onclick="showLoading('start')">⚔ Start</button>
+  <button class="btn" onclick="showLoading('profile')">👤 Profile</button>
+  <button class="btn" onclick="showLoading('gallery')">🖼 Gallery</button>
+  <button class="btn" onclick="showLoading('settings')">⚙ Settings</button>
+  <button class="btn" onclick="showLoading('exit')">🚪 Exit</button>
+</div>
+
+<div id="pageContent"><h2>🏰 Welcome</h2><p>Masuk ke dunia petualangan...</p></div>
+
+<div id="popup"><div id="popupBox" class="loading-container"><div class="torch"><div class="flame"></div></div><div class="loading-text">⚔ Loading World...</div></div></div>
+
+<audio id="bgMusic" loop><source src="backsound.mp3"></audio>
+
+<script>
+// ============================================================
+// GLOBAL STATE
+// ============================================================
+let inventory = [];       // ikan
+let battleInventory = []; // item drop monster
+let gamePaused = false;
+let coins = 0;
+let trophy = 0;
+let rank = "Newbie";
+let fishingExp = 0;
+let fishingLevel = 1;
+let isMuted = false;
+let charLevel = 1;
+let charExp = 0;
+let charRank = "-";
+let charSubStep = 0;
+let dungeonMap = [];
+let dungeonPos = {r:0,c:0};
+let currentDungeonTier = null;
+let currentBattle = null;
+
+// HP System
+let charHpMax = 100;
+let charHp = 100;
+let charShield = 0; // temporary shield
+
+// Skill System
+let skillCooldowns = {}; // {skillId: turnsLeft}
+let activeBuffs = [];    // [{id, name, turns, effect}]
+
+// Shop
+let shopStock = []; // generated daily items
+
+// Craft
+let craftHistory = [];tak effect
+
+// Achievement
+let achievements = {}; // {id: {done, progress}}
+
+// Prestige
+let prestigeLevel = 0;
+let prestigeBonus = 1.0; // multiplier for coins/drops
+
+// ============================================================
+// SVG SLOT ICONS (inline, no external files needed)
+// ============================================================
+function svgSlot(color1, color2, symbol, glowColor) {
+  return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>
+    <defs>
+      <radialGradient id='bg' cx='50%' cy='50%' r='50%'>
+        <stop offset='0%' stop-color='${encodeURIComponent(color1)}'/>
+        <stop offset='100%' stop-color='${encodeURIComponent(color2)}'/>
+      </radialGradient>
+      <filter id='glow'>
+        <feGaussianBlur stdDeviation='2' result='blur'/>
+        <feMerge><feMergeNode in='blur'/><feMergeNode in='SourceGraphic'/></feMerge>
+      </filter>
+    </defs>
+    <rect width='64' height='64' rx='12' fill='url(%23bg)'/>
+    <rect x='4' y='4' width='56' height='56' rx='10' fill='none' stroke='${encodeURIComponent(glowColor)}' stroke-width='2' opacity='0.8'/>
+    <text x='32' y='44' text-anchor='middle' font-size='30' filter='url(%23glow)'>${encodeURIComponent(symbol)}</text>
+  </svg>`;
+}
+
+// ============================================================
+// MONSTER DATABASE per Dungeon Tier
+// Each monster has: id, name, emoji, hp, atk, drops[]
+// drops: [{itemId, chance(0-1)}]
+// ============================================================
+const monsterDB = {
+  // Rank E — split into 2 maps
+  "E_slime": [
+    { id:"slime_green",  name:"Green Slime",  emoji:"🟢", hp:30,  atk:5,  color:"#44ff44", drops:["slime_gel","slime_core"] },
+    { id:"slime_blue",   name:"Blue Slime",   emoji:"🔵", hp:35,  atk:6,  color:"#4499ff", drops:["slime_gel","magic_dew","slime_core"] },
+    { id:"slime_red",    name:"Red Slime",    emoji:"🔴", hp:40,  atk:8,  color:"#ff4444", drops:["slime_gel","fire_essence","slime_core"] },
+  ],
+  "E_goblin": [
+    { id:"goblin_grunt",    name:"Goblin Grunt",   emoji:"👺", hp:45,  atk:9,  color:"#88cc44", drops:["goblin_ear","iron_shard"] },
+    { id:"goblin_archer",   name:"Goblin Archer",  emoji:"🏹", hp:35,  atk:12, color:"#aabb44", drops:["goblin_ear","broken_sword"] },
+    { id:"goblin_shaman",   name:"Goblin Shaman",  emoji:"🧪", hp:50,  atk:10, color:"#55aa44", drops:["goblin_ear","broken_sword","iron_shard"] },
+  ],
+  "D": [
+    { id:"wolf",         name:"Shadow Wolf",  emoji:"🐺", hp:70,  atk:15, color:"#9966ff", drops:["wolf_fang","shadow_fur","beast_core"] },
+    { id:"bat_king",     name:"Bat King",     emoji:"🦇", hp:55,  atk:10, color:"#663399", drops:["bat_wing","dark_fang","shadow_fur"] },
+    { id:"orc",          name:"Orc Warrior",  emoji:"👹", hp:80,  atk:14, color:"#88aa44", drops:["goblin_ear","iron_shard","broken_sword"] },
+  ],
+  "C": [
+    { id:"skeleton",     name:"Skeleton",     emoji:"💀", hp:100, atk:22, color:"#cccccc", drops:["bone_shard","death_rune","soul_fragment"] },
+    { id:"zombie",       name:"Toxic Zombie", emoji:"🧟", hp:120, atk:18, color:"#66cc44", drops:["rotten_flesh","toxic_gland","death_rune"] },
+    { id:"dark_mage",    name:"Dark Mage",    emoji:"🧙", hp:90,  atk:28, color:"#9900cc", drops:["dark_orb","arcane_dust","soul_fragment"] },
+  ],
+  "B": [
+    { id:"dragon_pup",   name:"Dragon Pup",   emoji:"🐉", hp:200, atk:40, color:"#ff6600", drops:["dragon_scale","fire_core","dragon_blood"] },
+    { id:"golem",        name:"Stone Golem",  emoji:"🗿", hp:300, atk:30, color:"#aaaaaa", drops:["stone_core","earth_crystal","golem_heart"] },
+    { id:"berserker",    name:"Berserker",    emoji:"⚡", hp:180, atk:50, color:"#cc2200", drops:["rage_shard","blood_crystal","berserker_soul"] },
+  ],
+  "A": [
+    { id:"phoenix",      name:"Phoenix",      emoji:"🦅", hp:400, atk:65, color:"#ff9900", drops:["phoenix_feather","flame_heart","rebirth_core"] },
+    { id:"leviathan_s",  name:"Sea Leviathan",emoji:"🐋", hp:500, atk:55, color:"#0099ff", drops:["leviathan_scale","abyss_water","sea_core"] },
+    { id:"void_knight",  name:"Void Knight",  emoji:"⚔",  hp:450, atk:70, color:"#6600ff", drops:["void_shard","knight_soul","darkness_core"] },
+  ],
+  "S": [
+    { id:"arch_demon",   name:"Arch Demon",   emoji:"😈", hp:800, atk:110, color:"#ff0044", drops:["demon_horn","hell_crystal","arch_soul"] },
+    { id:"divine_beast", name:"Divine Beast", emoji:"🦁", hp:750, atk:100, color:"#ffdd00", drops:["divine_fur","celestial_core","god_shard"] },
+    { id:"chaos_mage",   name:"Chaos Mage",   emoji:"🌀", hp:700, atk:120, color:"#cc00ff", drops:["chaos_orb","infinity_dust","void_crystal"] },
+  ],
+  "S+": [
+    { id:"seraph",       name:"Seraph",        emoji:"👼", hp:1200,atk:160, color:"#ffffcc", drops:["seraph_feather","star_essence","divine_core"] },
+    { id:"specter",      name:"Specter Lord",  emoji:"👻", hp:1100,atk:170, color:"#aaaaff", drops:["spectral_bone","soul_flame","star_essence"] },
+    { id:"tempest_god",  name:"Tempest God",   emoji:"⛈",  hp:1300,atk:150, color:"#88ccff", drops:["star_essence","divine_core","soul_flame"] },
+  ],
+  "SS": [
+    { id:"fallen_angel", name:"Fallen Angel",  emoji:"🌟", hp:1500,atk:200, color:"#ffffff",  drops:["angel_wing","holy_fragment","fallen_grace"] },
+    { id:"ancient_dragon",name:"Ancient Dragon",emoji:"🐲",hp:2000,atk:180, color:"#ff6600",  drops:["ancient_scale","dragon_soul","world_flame"] },
+    { id:"void_titan",   name:"Void Titan",    emoji:"🌑", hp:1800,atk:190, color:"#440066",  drops:["titan_core","void_essence","chaos_heart"] },
+  ],
+  "SS+": [
+    { id:"abyss_lord",   name:"Abyss Lord",    emoji:"🕳",  hp:3000,atk:280, color:"#cc00ff", drops:["abyssal_eye","infinity_shard","null_crystal"] },
+    { id:"null_entity",  name:"Null Entity",   emoji:"◼",  hp:2800,atk:300, color:"#888888", drops:["null_crystal","paradox_core","abyssal_eye"] },
+    { id:"paradox_beast",name:"Paradox Beast", emoji:"♾",  hp:3200,atk:260, color:"#00ffff", drops:["paradox_core","infinity_shard","null_crystal"] },
+  ],
+  "SSS": [
+    { id:"god_of_chaos",  name:"God of Chaos", emoji:"🌌", hp:5000,atk:500, color:"#ff00ff", drops:["chaos_fragment","origin_shard","god_crystal"] },
+    { id:"primordial",    name:"Primordial",   emoji:"☯",  hp:6000,atk:450, color:"#ffff00", drops:["primordial_essence","void_god_core","infinite_rune"] },
+    { id:"end_lord",      name:"End Lord",     emoji:"💎", hp:5500,atk:480, color:"#00ffff", drops:["end_crystal","universe_shard","transcend_core"] },
+  ],
+  "SSS+": [
+    { id:"existence_god", name:"Existence God",emoji:"✦",  hp:10000,atk:900, color:"#ffffff", drops:["existence_fragment","law_crystal","creator_shard"] },
+    { id:"law_keeper",    name:"Law Keeper",   emoji:"⚖",  hp:9000, atk:950, color:"#ffffaa", drops:["law_crystal","creator_shard","existence_fragment"] },
+    { id:"creator_being", name:"Creator Being",emoji:"🌟", hp:11000,atk:850, color:"#ffff00", drops:["creator_shard","existence_fragment","law_crystal"] },
+  ],
+  "Z": [
+    { id:"zero_god",      name:"Zero God",      emoji:"0",  hp:99999,atk:9999, color:"#ff0000", drops:["zero_point","absolute_void","omega_core"] },
+    { id:"absolute_being",name:"Absolute Being",emoji:"■",  hp:88888,atk:8888, color:"#880000", drops:["absolute_void","omega_core","zero_point"] },
+    { id:"omega_lord",    name:"Omega Lord",    emoji:"Ω",  hp:77777,atk:7777, color:"#ff4400", drops:["omega_core","zero_point","absolute_void"] },
+  ],
+};
+
+// ============================================================
+// ITEM DATABASE (drop items = rank-up materials)
+// rarity: Common/Uncommon/Rare/Epic/Legendary/Mythic/Secret
+// rankMat: true = used for rank up
+// rankReq: how many needed for rank up
+// ============================================================
+const itemDB = {
+  // Rank E drops
+  slime_gel:         {name:"Slime Gel",        emoji:"💧", rarity:"Common",   rankMat:true,  rankReq:10, color:"#44ff44", desc:"Lendir dasar slime. Bahan rank-up E→D.",    symbol:"💧"},
+  slime_core:        {name:"Slime Core",        emoji:"🔮", rarity:"Uncommon", rankMat:true,  rankReq:5,  color:"#44ff44", desc:"Inti slime. Diperlukan untuk rank-up.",       symbol:"🔮"},
+  magic_dew:         {name:"Magic Dew",         emoji:"✨", rarity:"Rare",     rankMat:true,  rankReq:3,  color:"#4499ff", desc:"Embun magis dari Blue Slime.",               symbol:"✨"},
+  fire_essence:      {name:"Fire Essence",      emoji:"🔥", rarity:"Rare",     rankMat:true,  rankReq:3,  color:"#ff6600", desc:"Esensi api dari Red Slime.",                  symbol:"🔥"},
+  // Rank D drops
+  goblin_ear:        {name:"Goblin Ear",        emoji:"👂", rarity:"Common",   rankMat:true,  rankReq:15, color:"#88cc44", desc:"Telinga goblin. Bahan rank-up D→C.",          symbol:"👂"},
+  broken_sword:      {name:"Broken Sword",      emoji:"🗡", rarity:"Uncommon", rankMat:true,  rankReq:8,  color:"#aaaaaa", desc:"Pecahan pedang goblin.",                      symbol:"🗡"},
+  iron_shard:        {name:"Iron Shard",        emoji:"⚙",  rarity:"Common",   rankMat:true,  rankReq:20, color:"#888888", desc:"Serpihan besi kasar.",                        symbol:"⚙"},
+  wolf_fang:         {name:"Wolf Fang",         emoji:"🦷", rarity:"Uncommon", rankMat:true,  rankReq:6,  color:"#9966ff", desc:"Taring serigala bayangan.",                   symbol:"🦷"},
+  shadow_fur:        {name:"Shadow Fur",        emoji:"🌑", rarity:"Rare",     rankMat:true,  rankReq:4,  color:"#663399", desc:"Bulu bayangan.",                              symbol:"🌑"},
+  beast_core:        {name:"Beast Core",        emoji:"💠", rarity:"Epic",     rankMat:true,  rankReq:2,  color:"#9966ff", desc:"Inti jiwa binatang buas.",                    symbol:"💠"},
+  bat_wing:          {name:"Bat Wing",          emoji:"🦇", rarity:"Common",   rankMat:true,  rankReq:12, color:"#663399", desc:"Sayap kelelawar gelap.",                      symbol:"🦇"},
+  dark_fang:         {name:"Dark Fang",         emoji:"🦷", rarity:"Uncommon", rankMat:true,  rankReq:7,  color:"#6600cc", desc:"Taring yang menyerap cahaya.",                symbol:"🦷"},
+  // Rank C drops
+  bone_shard:        {name:"Bone Shard",        emoji:"🦴", rarity:"Uncommon", rankMat:true,  rankReq:10, color:"#cccccc", desc:"Serpihan tulang kuno.",                       symbol:"🦴"},
+  death_rune:        {name:"Death Rune",        emoji:"☠",  rarity:"Rare",     rankMat:true,  rankReq:5,  color:"#999999", desc:"Rune kematian dari undead.",                  symbol:"☠"},
+  soul_fragment:     {name:"Soul Fragment",     emoji:"👻", rarity:"Epic",     rankMat:true,  rankReq:3,  color:"#aaaaff", desc:"Pecahan jiwa makhluk gelap.",                 symbol:"👻"},
+  rotten_flesh:      {name:"Rotten Flesh",      emoji:"🧫", rarity:"Common",   rankMat:true,  rankReq:15, color:"#66cc44", desc:"Daging busuk zombie.",                        symbol:"🧫"},
+  toxic_gland:       {name:"Toxic Gland",       emoji:"☣",  rarity:"Uncommon", rankMat:true,  rankReq:8,  color:"#44cc00", desc:"Kelenjar racun zombie.",                      symbol:"☣"},
+  dark_orb:          {name:"Dark Orb",          emoji:"🌑", rarity:"Rare",     rankMat:true,  rankReq:4,  color:"#9900cc", desc:"Bola sihir kegelapan.",                       symbol:"🌑"},
+  arcane_dust:       {name:"Arcane Dust",       emoji:"💫", rarity:"Uncommon", rankMat:true,  rankReq:10, color:"#cc88ff", desc:"Debu arkana dari dark mage.",                 symbol:"💫"},
+  // Rank B drops
+  dragon_scale:      {name:"Dragon Scale",      emoji:"🐉", rarity:"Rare",     rankMat:true,  rankReq:6,  color:"#ff6600", desc:"Sisik naga muda.",                            symbol:"🐉"},
+  fire_core:         {name:"Fire Core",         emoji:"🔥", rarity:"Epic",     rankMat:true,  rankReq:3,  color:"#ff4400", desc:"Inti api naga.",                              symbol:"🔥"},
+  dragon_blood:      {name:"Dragon Blood",      emoji:"🩸", rarity:"Legendary",rankMat:true,  rankReq:1,  color:"#cc0000", desc:"Darah naga sejati. Sangat langka.",           symbol:"🩸"},
+  stone_core:        {name:"Stone Core",        emoji:"🪨", rarity:"Uncommon", rankMat:true,  rankReq:10, color:"#888888", desc:"Inti batu golem.",                            symbol:"🪨"},
+  earth_crystal:     {name:"Earth Crystal",     emoji:"💎", rarity:"Rare",     rankMat:true,  rankReq:5,  color:"#88aa44", desc:"Kristal bumi murni.",                         symbol:"💎"},
+  golem_heart:       {name:"Golem Heart",       emoji:"❤",  rarity:"Epic",     rankMat:true,  rankReq:2,  color:"#cc8800", desc:"Jantung golem batu.",                         symbol:"❤"},
+  rage_shard:        {name:"Rage Shard",        emoji:"💢", rarity:"Rare",     rankMat:true,  rankReq:5,  color:"#cc2200", desc:"Serpihan amarah berserker.",                  symbol:"💢"},
+  blood_crystal:     {name:"Blood Crystal",     emoji:"🔮", rarity:"Epic",     rankMat:true,  rankReq:3,  color:"#cc0044", desc:"Kristal darah yang mengeras.",                symbol:"🔮"},
+  berserker_soul:    {name:"Berserker Soul",    emoji:"👹", rarity:"Legendary",rankMat:true,  rankReq:1,  color:"#ff0000", desc:"Jiwa berserker. Bahan rank-up B→A.",          symbol:"👹"},
+  // Rank A drops
+  phoenix_feather:   {name:"Phoenix Feather",  emoji:"🪶", rarity:"Epic",     rankMat:true,  rankReq:4,  color:"#ff9900", desc:"Bulu phoenix abadi.",                         symbol:"🪶"},
+  flame_heart:       {name:"Flame Heart",       emoji:"❤",  rarity:"Legendary",rankMat:true,  rankReq:2,  color:"#ff5500", desc:"Jantung api phoenix.",                        symbol:"❤"},
+  rebirth_core:      {name:"Rebirth Core",      emoji:"🌅", rarity:"Mythic",   rankMat:true,  rankReq:1,  color:"#ffaa00", desc:"Inti kelahiran kembali.",                     symbol:"🌅"},
+  leviathan_scale:   {name:"Leviathan Scale",  emoji:"🌊", rarity:"Epic",     rankMat:true,  rankReq:4,  color:"#0099ff", desc:"Sisik leviathan laut.",                       symbol:"🌊"},
+  abyss_water:       {name:"Abyss Water",       emoji:"💧", rarity:"Legendary",rankMat:true,  rankReq:2,  color:"#003399", desc:"Air jurang terdalam.",                        symbol:"💧"},
+  sea_core:          {name:"Sea Core",          emoji:"🔵", rarity:"Mythic",   rankMat:true,  rankReq:1,  color:"#0066cc", desc:"Inti lautan abadi.",                          symbol:"🔵"},
+  void_shard:        {name:"Void Shard",        emoji:"🌑", rarity:"Rare",     rankMat:true,  rankReq:6,  color:"#6600ff", desc:"Serpihan kekosongan.",                        symbol:"🌑"},
+  knight_soul:       {name:"Knight Soul",       emoji:"⚔",  rarity:"Legendary",rankMat:true,  rankReq:2,  color:"#aaaaff", desc:"Jiwa kesatria kegelapan.",                   symbol:"⚔"},
+  darkness_core:     {name:"Darkness Core",     emoji:"⚫", rarity:"Mythic",   rankMat:true,  rankReq:1,  color:"#220033", desc:"Inti kegelapan murni.",                       symbol:"⚫"},
+  // Rank S drops
+  demon_horn:        {name:"Demon Horn",        emoji:"😈", rarity:"Legendary",rankMat:true,  rankReq:2,  color:"#ff0044", desc:"Tanduk arch demon.",                          symbol:"😈"},
+  hell_crystal:      {name:"Hell Crystal",      emoji:"💎", rarity:"Mythic",   rankMat:true,  rankReq:1,  color:"#cc0000", desc:"Kristal dari neraka.",                        symbol:"💎"},
+  arch_soul:         {name:"Arch Soul",         emoji:"👁",  rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#ff0000", desc:"Jiwa arch demon. Sangat langka.",             symbol:"👁"},
+  divine_fur:        {name:"Divine Fur",        emoji:"✨", rarity:"Legendary",rankMat:true,  rankReq:2,  color:"#ffdd00", desc:"Bulu divine beast.",                          symbol:"✨"},
+  celestial_core:    {name:"Celestial Core",    emoji:"⭐", rarity:"Mythic",   rankMat:true,  rankReq:1,  color:"#ffff44", desc:"Inti surgawi.",                               symbol:"⭐"},
+  god_shard:         {name:"God Shard",         emoji:"🌟", rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#ffffff", desc:"Serpihan tuhan.",                             symbol:"🌟"},
+  chaos_orb:         {name:"Chaos Orb",         emoji:"🌀", rarity:"Legendary",rankMat:true,  rankReq:2,  color:"#cc00ff", desc:"Bola chaos.",                                 symbol:"🌀"},
+  infinity_dust:     {name:"Infinity Dust",     emoji:"💫", rarity:"Mythic",   rankMat:true,  rankReq:1,  color:"#9900ff", desc:"Debu tak terbatas.",                          symbol:"💫"},
+  void_crystal:      {name:"Void Crystal",      emoji:"🔮", rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#6600cc", desc:"Kristal kekosongan.",                         symbol:"🔮"},
+  // Rank SS drops
+  angel_wing:        {name:"Angel Wing",        emoji:"🪶", rarity:"Mythic",   rankMat:true,  rankReq:2,  color:"#ffffff", desc:"Sayap malaikat jatuh.",                       symbol:"🪶"},
+  holy_fragment:     {name:"Holy Fragment",     emoji:"✝",  rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#ffffaa", desc:"Serpihan suci.",                              symbol:"✝"},
+  fallen_grace:      {name:"Fallen Grace",      emoji:"🌠", rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#aaaaff", desc:"Rahmat yang jatuh.",                          symbol:"🌠"},
+  ancient_scale:     {name:"Ancient Scale",     emoji:"🐲", rarity:"Mythic",   rankMat:true,  rankReq:2,  color:"#ff6600", desc:"Sisik naga kuno.",                            symbol:"🐲"},
+  dragon_soul:       {name:"Dragon Soul",       emoji:"🔥", rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#ff3300", desc:"Jiwa naga tertua.",                           symbol:"🔥"},
+  world_flame:       {name:"World Flame",       emoji:"🌍", rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#ff8800", desc:"Api penciptaan dunia.",                       symbol:"🌍"},
+  titan_core:        {name:"Titan Core",        emoji:"⚫", rarity:"Mythic",   rankMat:true,  rankReq:2,  color:"#440066", desc:"Inti titan kekosongan.",                      symbol:"⚫"},
+  void_essence:      {name:"Void Essence",      emoji:"🌑", rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#220033", desc:"Esensi murni kekosongan.",                    symbol:"🌑"},
+  chaos_heart:       {name:"Chaos Heart",       emoji:"❤",  rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#ff00aa", desc:"Jantung chaos.",                              symbol:"❤"},
+  // Rank SSS drops
+  chaos_fragment:    {name:"Chaos Fragment",   emoji:"🌌", rarity:"Secret",   rankMat:true,  rankReq:3,  color:"#ff00ff", desc:"Serpihan kekacauan asal.",                    symbol:"🌌"},
+  origin_shard:      {name:"Origin Shard",     emoji:"💥", rarity:"Secret",   rankMat:true,  rankReq:2,  color:"#ffff00", desc:"Serpihan asal semesta.",                      symbol:"💥"},
+  god_crystal:       {name:"God Crystal",      emoji:"💎", rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#00ffff", desc:"Kristal dewa.",                               symbol:"💎"},
+  primordial_essence:{name:"Primordial Essence",emoji:"☯", rarity:"Secret",   rankMat:true,  rankReq:2,  color:"#ffffff", desc:"Esensi primordial.",                          symbol:"☯"},
+  void_god_core:     {name:"Void God Core",    emoji:"🌀", rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#6600ff", desc:"Inti tuhan kekosongan.",                      symbol:"🌀"},
+  infinite_rune:     {name:"Infinite Rune",    emoji:"∞",  rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#00ffff", desc:"Rune tak terbatas.",                          symbol:"∞"},
+  end_crystal:       {name:"End Crystal",      emoji:"💎", rarity:"Secret",   rankMat:true,  rankReq:2,  color:"#00ffff", desc:"Kristal akhir zaman.",                        symbol:"💎"},
+  universe_shard:    {name:"Universe Shard",   emoji:"🌌", rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#4400ff", desc:"Serpihan alam semesta.",                      symbol:"🌌"},
+  transcend_core:    {name:"Transcend Core",   emoji:"⚡", rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#ffff00", desc:"Inti transendensi.",                          symbol:"⚡"},
+  // Rank S+ drops
+  star_essence:      {name:"Star Essence",     emoji:"⭐", rarity:"Secret",   rankMat:true,  rankReq:3,  color:"#ffff88", desc:"Esensi bintang abadi dari Seraph.",           symbol:"⭐"},
+  seraph_feather:    {name:"Seraph Feather",   emoji:"🪶", rarity:"Secret",   rankMat:true,  rankReq:2,  color:"#ffffcc", desc:"Bulu serafim.",                               symbol:"🪶"},
+  divine_core:       {name:"Divine Core",      emoji:"🔆", rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#ffffff", desc:"Inti kekuatan surgawi.",                      symbol:"🔆"},
+  soul_flame:        {name:"Soul Flame",        emoji:"🕯", rarity:"Secret",   rankMat:true,  rankReq:2,  color:"#ff8844", desc:"Api jiwa dari Specter.",                      symbol:"🕯"},
+  spectral_bone:     {name:"Spectral Bone",    emoji:"🦴", rarity:"Secret",   rankMat:true,  rankReq:3,  color:"#ccccff", desc:"Tulang hantu Specter.",                       symbol:"🦴"},
+  // Rank SS+ drops
+  abyssal_eye:       {name:"Abyssal Eye",      emoji:"👁",  rarity:"Secret",   rankMat:true,  rankReq:3,  color:"#cc00ff", desc:"Mata dari kedalaman jurang.",                symbol:"👁"},
+  infinity_shard:    {name:"Infinity Shard",   emoji:"💠", rarity:"Secret",   rankMat:true,  rankReq:2,  color:"#00ccff", desc:"Serpihan tak terbatas.",                      symbol:"💠"},
+  null_crystal:      {name:"Null Crystal",     emoji:"◻",  rarity:"Secret",   rankMat:true,  rankReq:2,  color:"#888888", desc:"Kristal dari ruang kosong.",                  symbol:"◻"},
+  paradox_core:      {name:"Paradox Core",     emoji:"☯",  rarity:"Secret",   rankMat:true,  rankReq:1,  color:"#ffffff", desc:"Inti dari paradoks semesta.",                 symbol:"☯"},
+  // Rank SSS+ drops
+  existence_fragment:{name:"Existence Fragment",emoji:"✦", rarity:"Secret",   rankMat:true,  rankReq:4,  color:"#ffffff", desc:"Serpihan dari eksistensi itu sendiri.",       symbol:"✦"},
+  law_crystal:       {name:"Law Crystal",      emoji:"⚖",  rarity:"Secret",   rankMat:true,  rankReq:3,  color:"#ffffaa", desc:"Kristal dari hukum alam semesta.",            symbol:"⚖"},
+  creator_shard:     {name:"Creator Shard",    emoji:"🌟", rarity:"Secret",   rankMat:true,  rankReq:2,  color:"#ffff00", desc:"Serpihan sang pencipta.",                     symbol:"🌟"},
+  // Rank Z drops (final tier)
+  zero_point:        {name:"Zero Point",       emoji:"0",  rarity:"Secret",   rankMat:true,  rankReq:5,  color:"#ff0000", desc:"Titik nol semesta. Bahan rank-up Z.",         symbol:"0"},
+  absolute_void:     {name:"Absolute Void",    emoji:"■",  rarity:"Secret",   rankMat:true,  rankReq:3,  color:"#440000", desc:"Kekosongan absolut.",                         symbol:"■"},
+  omega_core:        {name:"Omega Core",       emoji:"Ω",  rarity:"Secret",   rankMat:true,  rankReq:2,  color:"#ff0000", desc:"Inti omega, kekuatan tertinggi.",             symbol:"Ω"},
+};
+
+// Rank-up recipe: requires BOTH coins AND items
+// For S/SS/SSS: 3 internal steps tracked by charSubStep (0,1,2 → then promote to +)
+// ============================================================
+// RANK-UP RECIPE — LOGIKA: untuk naik ke rank X,
+// semua bahan harus bisa didapat dari dungeon yang sudah bisa dimasuki
+// SEBELUM rank X (bukan dari dungeon rank X itu sendiri).
+//
+//  No Rank → E  : Cave Slime (no rank required)
+//  E  → D       : Cave Slime + Goblin Cave (rank E)
+//  D  → C       : Goblin Cave + Dark Forest (rank D)
+//  C  → B       : Dark Forest + Haunted Ruins — pakai item dari D & C_awal
+//                 *** PENTING: gunakan item drop D (wolf_fang, bat_wing, shadow_fur)
+//  B  → A       : Haunted Ruins (rank C) — bone_shard, soul_fragment, dark_orb
+//  A  → S       : Dragon's Den (rank B) — dragon_scale, fire_core, golem_heart
+//  S upgrade    : Abyssal Fortress (rank A) — phoenix_feather, void_shard, knight_soul
+//  S+ → SS      : Heaven's Breach (rank S) — arch_soul, god_shard
+//  SS upgrade   : Seraph Sanctum (rank S+) — seraph_feather, soul_flame, star_essence
+//  SS+ → SSS    : Void Realm (rank SS) — fallen_grace, dragon_soul
+//  SSS upgrade  : Abyss Paradox (rank SS+) — abyssal_eye, infinity_shard, paradox_core
+//  SSS+ → Z     : Beyond Existence (rank SSS+) — existence_fragment, law_crystal
+// ============================================================
+const rankUpRecipe = {
+  // No Rank → E  [Cave Slime — no rank needed]
+  "-":    [ {id:"slime_gel",qty:5},  {id:"slime_core",qty:2} ],
+
+  // E → D  [Cave Slime + Goblin Cave — both accessible at rank E]
+  "E":    [ {id:"slime_gel",qty:5}, {id:"goblin_ear",qty:6}, {id:"iron_shard",qty:8} ],
+
+  // D → C  [Goblin Cave + Dark Forest — accessible at rank D]
+  "D":    [ {id:"goblin_ear",qty:10}, {id:"wolf_fang",qty:4}, {id:"bat_wing",qty:5} ],
+
+  // C → B  [Dark Forest — accessible at rank D (entered before C)]
+  //        gunakan drop dari dungeon D: wolf_fang, shadow_fur, beast_core
+  "C":    [ {id:"wolf_fang",qty:6}, {id:"shadow_fur",qty:4}, {id:"beast_core",qty:2} ],
+
+  // B → A  [Haunted Ruins — accessible at rank C]
+  //        gunakan drop dari dungeon C: bone_shard, soul_fragment, dark_orb
+  "B":    [ {id:"bone_shard",qty:10}, {id:"soul_fragment",qty:4}, {id:"dark_orb",qty:3} ],
+
+  // A → S  [Dragon's Den — accessible at rank B]
+  //        gunakan drop dari dungeon B: dragon_scale, fire_core, golem_heart
+  "A":    [ {id:"dragon_scale",qty:6}, {id:"fire_core",qty:3}, {id:"golem_heart",qty:2} ],
+
+  // S — 3 steps → S+  [Abyssal Fortress — accessible at rank A]
+  //        gunakan drop dari dungeon A: phoenix_feather, void_shard, knight_soul
+  "S_1":  [ {id:"phoenix_feather",qty:3}, {id:"void_shard",qty:4} ],
+  "S_2":  [ {id:"phoenix_feather",qty:5}, {id:"void_shard",qty:6}, {id:"knight_soul",qty:2} ],
+  "S_3":  [ {id:"phoenix_feather",qty:8}, {id:"knight_soul",qty:4}, {id:"darkness_core",qty:2} ],
+
+  // S+ → SS  [Heaven's Breach — accessible at rank S]
+  //          gunakan drop dari dungeon S: arch_soul, god_shard, void_crystal
+  "S+":   [ {id:"arch_soul",qty:2}, {id:"god_shard",qty:2}, {id:"void_crystal",qty:1} ],
+
+  // SS — 3 steps → SS+  [Seraph Sanctum — accessible at rank S+]
+  //          gunakan drop dari dungeon S+: seraph_feather, star_essence, soul_flame
+  "SS_1": [ {id:"seraph_feather",qty:2}, {id:"star_essence",qty:2} ],
+  "SS_2": [ {id:"seraph_feather",qty:4}, {id:"star_essence",qty:3}, {id:"soul_flame",qty:2} ],
+  "SS_3": [ {id:"seraph_feather",qty:6}, {id:"divine_core",qty:3}, {id:"soul_flame",qty:4} ],
+
+  // SS+ → SSS  [Void Realm — accessible at rank SS]
+  //            gunakan drop dari dungeon SS: fallen_grace, dragon_soul, chaos_heart
+  "SS+":  [ {id:"fallen_grace",qty:2}, {id:"dragon_soul",qty:2}, {id:"chaos_heart",qty:1} ],
+
+  // SSS — 3 steps → SSS+  [Abyss Paradox — accessible at rank SS+]
+  //          gunakan drop dari dungeon SS+: abyssal_eye, infinity_shard, paradox_core
+  "SSS_1":[ {id:"abyssal_eye",qty:2}, {id:"infinity_shard",qty:2} ],
+  "SSS_2":[ {id:"abyssal_eye",qty:4}, {id:"infinity_shard",qty:3}, {id:"null_crystal",qty:2} ],
+  "SSS_3":[ {id:"abyssal_eye",qty:6}, {id:"paradox_core",qty:4}, {id:"null_crystal",qty:4} ],
+
+  // SSS+ → Z  [Beyond Existence — accessible at rank SSS+]
+  //           gunakan drop dari dungeon SSS+: existence_fragment, law_crystal, creator_shard
+  "SSS+": [ {id:"existence_fragment",qty:5}, {id:"law_crystal",qty:3}, {id:"creator_shard",qty:3}, {id:"omega_core",qty:2} ],
+};
+
+// ============================================================
+// FISHING MAP SYSTEM
+// Each map has fish covering ALL rarities: Common, Uncommon, Rare, Epic, Legendary, Mythic + 1 Secret
+// fish entries: { name, rarity, icon, price, chance }
+// ============================================================
+let currentFishingMap = null;
+
+const fishingMaps = [
+  {
+    id:"pond", name:"Village Pond", emoji:"🌿", minRank:"-", color:"#44cc88",
+    desc:"Kolam desa yang tenang. Cocok untuk pemula.",
+    secretFish:"Ikan Emas Desa",
+    fish:[
+      {name:"Ikan Kecil",       rarity:"Common",    icon:"pond_c1.png",  price:5,    chance:20},
+      {name:"Ikan Sungai",      rarity:"Common",    icon:"pond_c2.png",  price:5,    chance:18},
+      {name:"Ikan Lele",        rarity:"Common",    icon:"pond_c3.png",  price:6,    chance:16},
+      {name:"Ikan Mujair",      rarity:"Uncommon",  icon:"pond_u1.png",  price:20,   chance:12},
+      {name:"Ikan Sepat",       rarity:"Uncommon",  icon:"pond_u2.png",  price:22,   chance:10},
+      {name:"Ikan Mas Kecil",   rarity:"Rare",      icon:"pond_r1.png",  price:25,   chance:6},
+      {name:"Ikan Bawal Emas",  rarity:"Epic",      icon:"pond_e1.png",  price:300,  chance:2},
+      {name:"Ikan Peri Kolam",  rarity:"Legendary", icon:"pond_l1.png",  price:1000, chance:0.8},
+      {name:"Penjaga Kolam",    rarity:"Mythic",    icon:"pond_m1.png",  price:5000, chance:0.2},
+    ]
+  },
+  {
+    id:"river", name:"Mystic River", emoji:"🌊", minRank:"E", color:"#4da6ff",
+    desc:"Sungai misterius di hutan timur. Arus deras menyembunyikan ikan langka.",
+    secretFish:"Ikan Naga Sungai",
+    fish:[
+      {name:"Ikan Karper",      rarity:"Common",    icon:"river_c1.png", price:6,    chance:18},
+      {name:"Ikan Bandeng",     rarity:"Common",    icon:"river_c2.png", price:7,    chance:16},
+      {name:"Ikan Gabus",       rarity:"Uncommon",  icon:"river_u1.png", price:25,   chance:12},
+      {name:"Ikan Nila Biru",   rarity:"Uncommon",  icon:"river_u2.png", price:22,   chance:10},
+      {name:"Ikan Emas",        rarity:"Rare",      icon:"river_r1.png", price:80,   chance:6},
+      {name:"Ikan Sapu-sapu",   rarity:"Rare",      icon:"river_r2.png", price:60,   chance:5},
+      {name:"Ikan Sungai Biru", rarity:"Epic",      icon:"river_e1.png", price:320,  chance:2},
+      {name:"Roh Sungai",       rarity:"Legendary", icon:"river_l1.png", price:1100, chance:0.7},
+      {name:"Naga Sungai Kuno", rarity:"Mythic",    icon:"river_m1.png", price:5500, chance:0.15},
+    ]
+  },
+  {
+    id:"lake", name:"Crystal Lake", emoji:"💎", minRank:"D", color:"#88ccff",
+    desc:"Danau kristal yang airnya jernih seperti kaca. Arwana elegan berkeliaran.",
+    secretFish:"Ikan Kristal Biru",
+    fish:[
+      {name:"Ikan Mujair Kecil", rarity:"Common",   icon:"lake_c1.png",  price:7,    chance:16},
+      {name:"Ikan Bawal",        rarity:"Common",   icon:"lake_c2.png",  price:8,    chance:14},
+      {name:"Ikan Kakap Kecil",  rarity:"Uncommon", icon:"lake_u1.png",  price:28,   chance:11},
+      {name:"Ikan Koi",          rarity:"Uncommon", icon:"lake_u2.png",  price:25,   chance:10},
+      {name:"Ikan Arwana",       rarity:"Rare",     icon:"lake_r1.png",  price:100,  chance:6},
+      {name:"Ikan Tuna Kecil",   rarity:"Rare",     icon:"lake_r2.png",  price:90,   chance:5},
+      {name:"Ikan Kristal",      rarity:"Epic",     icon:"lake_e1.png",  price:350,  chance:2},
+      {name:"Penguasa Danau",    rarity:"Legendary",icon:"lake_l1.png",  price:1200, chance:0.7},
+      {name:"Jiwa Danau",        rarity:"Mythic",   icon:"lake_m1.png",  price:6000, chance:0.12},
+    ]
+  },
+  {
+    id:"volcano", name:"Volcanic Spring", emoji:"🌋", minRank:"C", color:"#ff6600",
+    desc:"Mata air panas di kaki gunung berapi. Ikan api hidup di sini.",
+    secretFish:"Ikan Api Abadi",
+    fish:[
+      {name:"Ikan Lele Api",     rarity:"Common",   icon:"volcano_c1.png", price:10,   chance:14},
+      {name:"Ikan Bandeng Bara", rarity:"Common",   icon:"volcano_c2.png", price:10,   chance:12},
+      {name:"Ikan Sapu Api",     rarity:"Uncommon", icon:"volcano_u1.png", price:35,   chance:10},
+      {name:"Ikan Gabus Merah",  rarity:"Uncommon", icon:"volcano_u2.png", price:40,   chance:9},
+      {name:"Ikan Hiu Mini",     rarity:"Rare",     icon:"volcano_r1.png", price:110,  chance:6},
+      {name:"Ikan Lumba Api",    rarity:"Rare",     icon:"volcano_r2.png", price:120,  chance:5},
+      {name:"Ikan Phoenix",      rarity:"Epic",     icon:"volcano_e1.png", price:300,  chance:2.5},
+      {name:"Ikan Naga Api",     rarity:"Epic",     icon:"volcano_e2.png", price:400,  chance:1.5},
+      {name:"Ikan Meteor",       rarity:"Legendary",icon:"volcano_l1.png", price:1300, chance:0.6},
+      {name:"Roh Api Kuno",      rarity:"Mythic",   icon:"volcano_m1.png", price:7000, chance:0.1},
+    ]
+  },
+  {
+    id:"abyss", name:"Ocean Abyss", emoji:"🌑", minRank:"B", color:"#220066",
+    desc:"Palung samudra terdalam. Kegelapan abadi menyembunyikan makhluk legenda.",
+    secretFish:"Ikan Jurang Abadi",
+    fish:[
+      {name:"Ikan Dalam Kecil",    rarity:"Common",   icon:"abyss_c1.png", price:15,   chance:12},
+      {name:"Ikan Bayangan",       rarity:"Common",   icon:"abyss_c2.png", price:15,   chance:10},
+      {name:"Ikan Bayangan Biru",  rarity:"Uncommon", icon:"abyss_u1.png", price:60,   chance:9},
+      {name:"Ikan Abadi",          rarity:"Uncommon", icon:"abyss_u2.png", price:55,   chance:8},
+      {name:"Ikan Kraken",         rarity:"Rare",     icon:"abyss_r1.png", price:350,  chance:5},
+      {name:"Ikan Bayangan Laut",  rarity:"Rare",     icon:"abyss_r2.png", price:360,  chance:4},
+      {name:"Ikan Jurang Hitam",   rarity:"Epic",     icon:"abyss_e1.png", price:500,  chance:2},
+      {name:"Naga Laut",           rarity:"Legendary",icon:"abyss_l1.png", price:1000, chance:0.9},
+      {name:"Leviathan",           rarity:"Legendary",icon:"abyss_l2.png", price:1200, chance:0.5},
+      {name:"Raja Jurang",         rarity:"Mythic",   icon:"abyss_m1.png", price:8000, chance:0.08},
+    ]
+  },
+  {
+    id:"heaven", name:"Sky Sanctuary", emoji:"☁", minRank:"A", color:"#aaddff",
+    desc:"Danau mengambang di langit. Ikan surgawi berenang di antara awan.",
+    secretFish:"Ikan Langit Suci",
+    fish:[
+      {name:"Ikan Awan Kecil",    rarity:"Common",   icon:"heaven_c1.png", price:25,   chance:10},
+      {name:"Ikan Langit",        rarity:"Common",   icon:"heaven_c2.png", price:25,   chance:9},
+      {name:"Ikan Angin",         rarity:"Uncommon", icon:"heaven_u1.png", price:80,   chance:8},
+      {name:"Ikan Petir",         rarity:"Uncommon", icon:"heaven_u2.png", price:90,   chance:7},
+      {name:"Ikan Surga",         rarity:"Rare",     icon:"heaven_r1.png", price:400,  chance:5},
+      {name:"Poseidon Fish",      rarity:"Rare",     icon:"heaven_r2.png", price:500,  chance:3},
+      {name:"Ikan Phoenix Surga", rarity:"Epic",     icon:"heaven_e1.png", price:600,  chance:1.8},
+      {name:"Ikan Bintang",       rarity:"Epic",     icon:"heaven_e2.png", price:550,  chance:1.5},
+      {name:"Godfish",            rarity:"Legendary",icon:"heaven_l1.png", price:5000, chance:0.6},
+      {name:"Abyss Dragon",       rarity:"Mythic",   icon:"heaven_m1.png", price:8000, chance:0.07},
+    ]
+  },
+  {
+    id:"void", name:"Void Ocean", emoji:"🌌", minRank:"S", color:"#6600cc",
+    desc:"Lautan kekosongan. Hanya yang kuat bisa bertahan di sini.",
+    secretFish:"Ikan Kekosongan",
+    fish:[
+      {name:"Ikan Void Kecil",       rarity:"Common",   icon:"void_c1.png", price:50,    chance:8},
+      {name:"Ikan Kegelapan",        rarity:"Common",   icon:"void_c2.png", price:50,    chance:7},
+      {name:"Ikan Chaos",            rarity:"Uncommon", icon:"void_u1.png", price:150,   chance:7},
+      {name:"Ikan Dimensi",          rarity:"Uncommon", icon:"void_u2.png", price:160,   chance:6},
+      {name:"Ikan Void",             rarity:"Rare",     icon:"void_r1.png", price:800,   chance:4},
+      {name:"Ikan Kegelapan Abadi",  rarity:"Rare",     icon:"void_r2.png", price:750,   chance:3},
+      {name:"Ikan Chaos Abadi",      rarity:"Epic",     icon:"void_e1.png", price:1200,  chance:1.5},
+      {name:"Ikan Nihil",            rarity:"Epic",     icon:"void_e2.png", price:1100,  chance:1.2},
+      {name:"Void Fish",             rarity:"Legendary",icon:"void_l1.png", price:50000, chance:0.5},
+      {name:"Penguasa Void",         rarity:"Mythic",   icon:"void_m1.png", price:20000, chance:0.05},
+    ]
+  },
+  {
+    id:"origin", name:"Origin Spring", emoji:"✨", minRank:"SSS", color:"#ffffff",
+    desc:"Mata air asal semesta. Ikan primordial yang melampaui eksistensi.",
+    secretFish:"Ikan Primordial",
+    fish:[
+      {name:"Ikan Asal",           rarity:"Common",   icon:"origin_c1.png", price:100,    chance:6},
+      {name:"Ikan Purba",          rarity:"Common",   icon:"origin_c2.png", price:100,    chance:5},
+      {name:"Ikan Semesta",        rarity:"Uncommon", icon:"origin_u1.png", price:300,    chance:6},
+      {name:"Ikan Takdir",         rarity:"Uncommon", icon:"origin_u2.png", price:350,    chance:5},
+      {name:"Ikan Hukum",          rarity:"Rare",     icon:"origin_r1.png", price:1500,   chance:4},
+      {name:"Ikan Kreasi",         rarity:"Rare",     icon:"origin_r2.png", price:1800,   chance:3},
+      {name:"Ikan Eksistensi",     rarity:"Epic",     icon:"origin_e1.png", price:5000,   chance:1.5},
+      {name:"Ikan Transendensi",   rarity:"Epic",     icon:"origin_e2.png", price:4500,   chance:1.2},
+      {name:"Ikan Omega",          rarity:"Legendary",icon:"origin_l1.png", price:50000,  chance:0.4},
+      {name:"Ikan Asal Semesta",   rarity:"Mythic",   icon:"origin_m1.png", price:200000, chance:0.03},
+    ]
+  },
+];
+
+// Secret fish per map — 1 per map, extremely rare, only catchable at that specific map
+const secretFishDB = {
+  "Ikan Emas Desa":     {rarity:"Secret", icon:"pond_s1.png",    price:99999,   chance:0.4,  map:"pond"},
+  "Ikan Naga Sungai":   {rarity:"Secret", icon:"river_s1.png",   price:199999,  chance:0.3,  map:"river"},
+  "Ikan Kristal Biru":  {rarity:"Secret", icon:"lake_s1.png",    price:299999,  chance:0.25, map:"lake"},
+  "Ikan Api Abadi":     {rarity:"Secret", icon:"volcano_s1.png", price:499999,  chance:0.2,  map:"volcano"},
+  "Ikan Jurang Abadi":  {rarity:"Secret", icon:"abyss_s1.png",   price:799999,  chance:0.15, map:"abyss"},
+  "Ikan Langit Suci":   {rarity:"Secret", icon:"heaven_s1.png",  price:1200000, chance:0.1,  map:"heaven"},
+  "Ikan Kekosongan":    {rarity:"Secret", icon:"void_s1.png",    price:2000000, chance:0.07, map:"void"},
+  "Ikan Primordial":    {rarity:"Secret", icon:"origin_s1.png",  price:9999999, chance:0.03, map:"origin"},
+};
+
+// ============================================================
+// QUEST SYSTEM
+// ============================================================
+let questLog = {}; // { questId: { done: bool, step: int } }
+let activeQuests = []; // currently visible quest ids
+
+const questDB = {
+  // ── PROLOGUE ──
+  q_intro: {
+    id:"q_intro", title:"Awal Petualangan",
+    desc:"Selamat datang, Petualang! Mulailah dengan memancing di Village Pond.",
+    steps:[
+      {text:"Buka menu Fishing", check:()=>true, auto:true},
+      {text:"Tangkap 3 ikan di Village Pond", check:()=>getQuestCount('q_intro',1)>=3},
+    ],
+    reward:{coins:100, msg:"Selamat! Kamu siap memulai petualangan."},
+    unlocks:["q_first_rank"],
+    type:"story"
+  },
+  q_first_rank: {
+    id:"q_first_rank", title:"Bangkit dari Tanpa Nama",
+    desc:"Untuk mendapatkan Rank E, kamu perlu mengalahkan slime di Cave Slime dan mengumpulkan bahannya.",
+    steps:[
+      {text:"Masuki Cave Slime dungeon", check:()=>getQuestCount('q_first_rank',0)>=1},
+      {text:"Kalahkan 3 kamar di Cave Slime", check:()=>getQuestCount('q_first_rank',1)>=3},
+      {text:"Kumpulkan Slime Gel x5", check:()=>getBattleItemCount('slime_gel')>=5},
+      {text:"Kumpulkan Slime Core x2", check:()=>getBattleItemCount('slime_core')>=2},
+      {text:"Naikkan rank ke E di Training", check:()=>charRankList.indexOf(charRank)>=charRankList.indexOf('E')},
+    ],
+    reward:{coins:500, msg:"Rank E tercapai! Goblin Cave terbuka."},
+    unlocks:["q_rank_d","q_mystic_river"],
+    type:"story"
+  },
+  q_mystic_river: {
+    id:"q_mystic_river", title:"Sungai Misterius",
+    desc:"Eksplorasi Mystic River dan cari tahu rahasia ikannya.",
+    steps:[
+      {text:"Pancing di Mystic River", check:()=>getQuestCount('q_mystic_river',0)>=1},
+      {text:"Tangkap Ikan Gabus x2", check:()=>getFishCount('Ikan Gabus')>=2},
+      {text:"Temukan Secret Fish di Mystic River", check:()=>getFishCount('Ikan Naga Sungai')>=1},
+    ],
+    reward:{coins:800, msg:"Rahasia Sungai terkuak!"},
+    unlocks:["q_crystal_lake"],
+    type:"story"
+  },
+  q_rank_d: {
+    id:"q_rank_d", title:"Hutan Gelap Memanggil",
+    desc:"Goblin semakin berani! Masuki Goblin Cave dan Dark Forest untuk naik ke Rank D.",
+    steps:[
+      {text:"Kalahkan 5 kamar di Goblin Cave", check:()=>getQuestCount('q_rank_d',0)>=5},
+      {text:"Kumpulkan Goblin Ear x10", check:()=>getBattleItemCount('goblin_ear')>=10},
+      {text:"Kalahkan 3 kamar di Dark Forest", check:()=>getQuestCount('q_rank_d',2)>=3},
+      {text:"Kumpulkan Wolf Fang x4", check:()=>getBattleItemCount('wolf_fang')>=4},
+      {text:"Naikkan rank ke D di Training", check:()=>charRankList.indexOf(charRank)>=charRankList.indexOf('D')},
+    ],
+    reward:{coins:2000, msg:"Rank D! Crystal Lake terbuka."},
+    unlocks:["q_rank_c","q_crystal_lake"],
+    type:"story"
+  },
+  q_crystal_lake: {
+    id:"q_crystal_lake", title:"Danau Kristal",
+    desc:"Crystal Lake menyimpan ikan langka. Buktikan kemampuan memancingmu!",
+    steps:[
+      {text:"Pancing di Crystal Lake", check:()=>getQuestCount('q_crystal_lake',0)>=1},
+      {text:"Tangkap Ikan Arwana x1", check:()=>getFishCount('Ikan Arwana')>=1},
+      {text:"Temukan Secret Fish di Crystal Lake", check:()=>getFishCount('Ikan Kristal Biru')>=1},
+    ],
+    reward:{coins:3000, msg:"Koleksi ikanmu semakin kuat!"},
+    unlocks:["q_rank_c"],
+    type:"story"
+  },
+  q_craft_e: {
+    id:"q_craft_e", title:"Tangan Pengrajin",
+    desc:"Craft equipment pertamamu sebelum memasuki dungeon lebih dalam.",
+    steps:[
+      {text:"Buka halaman Craft", check:()=>getQuestCount('q_craft_e',0)>=1},
+      {text:"Craft Iron Sword atau Slime Coat", check:()=>craftHistory.some(id=>["iron_sword","slime_coat"].includes(id))},
+      {text:"Pasang equipment yang sudah di-craft", check:()=>Object.values(equippedItems).some(e=>e!==null)},
+    ],
+    reward:{coins:1000, msg:"Equipment terpasang! Kamu siap untuk dungeon lebih sulit."},
+    unlocks:["q_rank_d"],
+    type:"craft"
+  },
+  q_craft_c: {
+    id:"q_craft_c", title:"Pandai Besi Dungeon",
+    desc:"Dungeon C membutuhkan equipment yang lebih kuat. Craft Tier C sebelum maju.",
+    steps:[
+      {text:"Capai Rank C", check:()=>charRankList.indexOf(charRank)>=charRankList.indexOf('C')},
+      {text:"Craft Bone Scythe (Tier C Weapon)", check:()=>craftHistory.includes("bone_scythe")},
+      {text:"Craft Soul Shroud (Tier C Armor)", check:()=>craftHistory.includes("soul_shroud")},
+    ],
+    reward:{coins:8000, msg:"Lengkap! Dungeon B dan C kini bisa ditaklukkan!"},
+    unlocks:["q_rank_b"],
+    type:"craft"
+  },
+  q_craft_s: {
+    id:"q_craft_s", title:"Senjata Para Dewa",
+    desc:"Sebelum mencapai S+, kamu butuh equipment Tier S yang kuat.",
+    steps:[
+      {text:"Capai Rank S", check:()=>charRankList.indexOf(charRank)>=charRankList.indexOf('S')},
+      {text:"Craft Demon Cleaver (Tier S Weapon)", check:()=>craftHistory.includes("demon_cleaver")},
+      {text:"Craft Divine Vestment (Tier S Armor)", check:()=>craftHistory.includes("divine_vestment")},
+      {text:"Craft Chaos Signet (Tier S Relic)", check:()=>craftHistory.includes("chaos_signet")},
+    ],
+    reward:{coins:300000, msg:"Full set S! Kamu siap untuk mencapai S+ dan SS!"},
+    unlocks:["q_rank_s"],
+    type:"craft"
+  },
+  q_rank_c: {
+    id:"q_rank_c", title:"Bayangan Reruntuhan",
+    desc:"Haunted Ruins penuh dengan monster malam. Kalahkan mereka untuk naik ke Rank C.",
+    steps:[
+      {text:"Kalahkan 5 kamar di Dark Forest", check:()=>getQuestCount('q_rank_c',0)>=5},
+      {text:"Kumpulkan Wolf Fang x6", check:()=>getBattleItemCount('wolf_fang')>=6},
+      {text:"Kumpulkan Beast Core x2", check:()=>getBattleItemCount('beast_core')>=2},
+      {text:"Naikkan rank ke C di Training", check:()=>charRankList.indexOf(charRank)>=charRankList.indexOf('C')},
+    ],
+    reward:{coins:8000, msg:"Rank C! Volcanic Spring terbuka."},
+    unlocks:["q_rank_b","q_volcanic"],
+    type:"story"
+  },
+  q_volcanic: {
+    id:"q_volcanic", title:"Api yang Membara",
+    desc:"Volcanic Spring menyimpan ikan-ikan langka berapi. Hadapi panasnya!",
+    steps:[
+      {text:"Pancing di Volcanic Spring", check:()=>getQuestCount('q_volcanic',0)>=1},
+      {text:"Tangkap Ikan Phoenix x2", check:()=>getFishCount('Ikan Phoenix')>=2},
+      {text:"Temukan Secret Fish di Volcanic Spring", check:()=>getFishCount('Ikan Api Abadi')>=1},
+    ],
+    reward:{coins:5000, msg:"Api petualangan semakin membara!"},
+    unlocks:["q_rank_b"],
+    type:"story"
+  },
+  q_rank_b: {
+    id:"q_rank_b", title:"Sarang Naga",
+    desc:"Dragon's Den menanti! Kumpulkan bahan dari Haunted Ruins untuk naik ke Rank B.",
+    steps:[
+      {text:"Kalahkan 5 kamar di Haunted Ruins", check:()=>getQuestCount('q_rank_b',0)>=5},
+      {text:"Kumpulkan Bone Shard x10", check:()=>getBattleItemCount('bone_shard')>=10},
+      {text:"Kumpulkan Soul Fragment x4", check:()=>getBattleItemCount('soul_fragment')>=4},
+      {text:"Naikkan rank ke B di Training", check:()=>charRankList.indexOf(charRank)>=charRankList.indexOf('B')},
+    ],
+    reward:{coins:30000, msg:"Rank B! Ocean Abyss dan Dragon's Den terbuka."},
+    unlocks:["q_rank_a","q_ocean_abyss"],
+    type:"story"
+  },
+  q_ocean_abyss: {
+    id:"q_ocean_abyss", title:"Palung Tak Berdasar",
+    desc:"Ocean Abyss — bahkan cahaya tidak bisa menembus kedalamannya.",
+    steps:[
+      {text:"Pancing di Ocean Abyss", check:()=>getQuestCount('q_ocean_abyss',0)>=1},
+      {text:"Tangkap Naga Laut x1", check:()=>getFishCount('Naga Laut')>=1},
+      {text:"Temukan Secret Fish di Ocean Abyss", check:()=>getFishCount('Ikan Jurang Abadi')>=1},
+    ],
+    reward:{coins:20000, msg:"Kamu menaklukkan kedalaman!"},
+    unlocks:["q_rank_a"],
+    type:"story"
+  },
+  q_rank_a: {
+    id:"q_rank_a", title:"Benteng Jurang",
+    desc:"Abyssal Fortress adalah gerbang menuju rank tertinggi. Kumpulkan bahan dari Dragon's Den.",
+    steps:[
+      {text:"Kalahkan 5 kamar di Dragon's Den", check:()=>getQuestCount('q_rank_a',0)>=5},
+      {text:"Kumpulkan Dragon Scale x6", check:()=>getBattleItemCount('dragon_scale')>=6},
+      {text:"Kumpulkan Fire Core x3", check:()=>getBattleItemCount('fire_core')>=3},
+      {text:"Naikkan rank ke A di Training", check:()=>charRankList.indexOf(charRank)>=charRankList.indexOf('A')},
+    ],
+    reward:{coins:120000, msg:"Rank A! Sky Sanctuary terbuka!"},
+    unlocks:["q_rank_s","q_sky"],
+    type:"story"
+  },
+  q_sky: {
+    id:"q_sky", title:"Surga di Atas Awan",
+    desc:"Sky Sanctuary — tempat ikan mitik berenang di antara awan.",
+    steps:[
+      {text:"Pancing di Sky Sanctuary", check:()=>getQuestCount('q_sky',0)>=1},
+      {text:"Tangkap Godfish x1", check:()=>getFishCount('Godfish')>=1},
+      {text:"Temukan Secret Fish di Sky Sanctuary", check:()=>getFishCount('Ikan Langit Suci')>=1},
+    ],
+    reward:{coins:50000, msg:"Ikan surga ada di tanganmu!"},
+    unlocks:["q_rank_s"],
+    type:"story"
+  },
+  q_rank_s: {
+    id:"q_rank_s", title:"Gerbang Surga Terkoyak",
+    desc:"Rank S — titik balik seorang petualang sejati. Butuh 3 tahap upgrade.",
+    steps:[
+      {text:"Kalahkan 5 kamar di Abyssal Fortress", check:()=>getQuestCount('q_rank_s',0)>=5},
+      {text:"Kumpulkan Phoenix Feather x8", check:()=>getBattleItemCount('phoenix_feather')>=8},
+      {text:"Kumpulkan Darkness Core x2", check:()=>getBattleItemCount('darkness_core')>=2},
+      {text:"Selesaikan 3 upgrade S (capai S+)", check:()=>charRankList.indexOf(charRank)>=charRankList.indexOf('S+')},
+    ],
+    reward:{coins:500000, msg:"S+! Void Ocean terbuka. Jalan menuju puncak terbentang!"},
+    unlocks:["q_void","q_endgame"],
+    type:"story"
+  },
+  q_void: {
+    id:"q_void", title:"Lautan Kekosongan",
+    desc:"Void Ocean — hanya sedikit yang pernah kembali darinya.",
+    steps:[
+      {text:"Pancing di Void Ocean", check:()=>getQuestCount('q_void',0)>=1},
+      {text:"Tangkap Void Fish x1", check:()=>getFishCount('Void Fish')>=1},
+      {text:"Temukan Secret Fish di Void Ocean", check:()=>getFishCount('Ikan Kekosongan')>=1},
+    ],
+    reward:{coins:200000, msg:"Kamu menaklukkan kekosongan!"},
+    unlocks:["q_endgame"],
+    type:"story"
+  },
+  q_endgame: {
+    id:"q_endgame", title:"Menuju Asal Semesta",
+    desc:"Perjalanan panjangmu mendekati puncak. Capai rank SSS dan Origin Spring.",
+    steps:[
+      {text:"Capai rank SSS", check:()=>charRankList.indexOf(charRank)>=charRankList.indexOf('SSS')},
+      {text:"Pancing di Origin Spring", check:()=>getQuestCount('q_endgame',1)>=1},
+      {text:"Tangkap Ikan Primordial", check:()=>getFishCount('Ikan Primordial')>=1},
+      {text:"Capai rank Z", check:()=>charRank==='Z'},
+    ],
+    reward:{coins:9999999, msg:"🌟 Kamu telah mencapai puncak semesta! Rank Z!"},
+    unlocks:[],
+    type:"story"
+  },
+};
+
+// Quest progress counters (incremented by game events)
+let questCounters = {}; // { "questId_stepIdx": count }
+
+function getQuestCount(qid, step) {
+  return questCounters[qid+'_'+step] || 0;
+}
+function incQuestCount(qid, step, amt=1) {
+  questCounters[qid+'_'+step] = (questCounters[qid+'_'+step]||0) + amt;
+  checkQuestProgress();
+}
+function getBattleItemCount(id) {
+  const it = battleInventory.find(i=>i.id===id); return it ? it.count : 0;
+}
+function getFishCount(name) {
+  const it = inventory.find(i=>i.name===name); return it ? it.count : 0;
+}
+
+// Initialize quest system
+function initQuests() {
+  if (Object.keys(questLog).length === 0) {
+    questLog['q_intro'] = {done:false, step:0};
+    activeQuests = ['q_intro'];
+  }
+}
+
+function checkQuestProgress() {
+  let changed = false;
+  for (let qid of [...activeQuests]) {
+    const q = questDB[qid]; if (!q) continue;
+    const log = questLog[qid]; if (!log || log.done) continue;
+    // Check all steps
+    let allDone = q.steps.every(s => s.check());
+    if (allDone && !log.done) {
+      log.done = true;
+      changed = true;
+      // Give reward
+      coins += q.reward.coins;
+      updateMenuUI();
+      showQuestComplete(q);
+      // Unlock next quests
+      for (let nq of (q.unlocks||[])) {
+        if (!questLog[nq]) {
+          questLog[nq] = {done:false, step:0};
+          if (!activeQuests.includes(nq)) activeQuests.push(nq);
+        }
+      }
+    }
+  }
+  // Refresh quest display if open
+  const qPanel = document.getElementById('questPanel');
+  if (qPanel) renderQuestPanel(qPanel);
+}
+
+function showQuestPage() {
+  initQuests();
+  checkQuestProgress();
+  const content = document.getElementById('pageContent');
+  const active = activeQuests.filter(id => questLog[id] && !questLog[id].done);
+  const done   = activeQuests.filter(id => questLog[id] &&  questLog[id].done);
+  const total  = activeQuests.length;
+  const pct    = total > 0 ? Math.round(done.length/total*100) : 0;
+
+  let html = `<h2>📜 Quest Log</h2>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
+      <div class="coin-badge">🪙 ${coins.toLocaleString()}</div>
+      <div class="trophy">📖 ${done.length}/${total} selesai</div>
+    </div>
+    <div style="background:rgba(0,0,0,.3);border-radius:10px;height:8px;overflow:hidden;margin-bottom:14px;">
+      <div style="height:100%;background:linear-gradient(90deg,#ffd700,#ff8800);width:${pct}%;transition:.5s;border-radius:10px;"></div>
+    </div>`;
+
+  if (active.length === 0) {
+    html += `<div style="padding:14px;background:rgba(0,200,100,.1);border:1px solid #00ff88;border-radius:12px;text-align:center;margin-bottom:12px;">
+      <div style="font-size:18px">🎉</div>
+      <div style="color:#00ff88;font-weight:bold;">Semua quest aktif selesai!</div>
+    </div>`;
+  }
+
+  for (let qid of active) {
+    const q = questDB[qid]; if(!q) continue;
+    const stepsHtml = q.steps.map((s,i)=>{
+      const ok = s.check();
+      return `<div style="display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05);">
+        <span style="font-size:14px;flex-shrink:0">${ok?'✅':'⬜'}</span>
+        <span style="font-size:12px;color:${ok?'#00ff88':'#ccc'};text-decoration:${ok?'line-through':'none'};line-height:1.4;">${s.text}</span>
+      </div>`;
+    }).join('');
+    html += `<div style="background:rgba(255,200,50,.05);border:1px solid rgba(255,200,50,.35);border-radius:12px;padding:12px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span style="font-size:16px">📖</span>
+        <span style="font-size:14px;font-weight:bold;color:#ffd700;">${q.title}</span>
+      </div>
+      <div style="font-size:11px;color:#aaa;margin-bottom:8px;">${q.desc}</div>
+      ${stepsHtml}
+      <div style="margin-top:8px;font-size:11px;padding:6px 8px;background:rgba(255,200,0,.1);border-radius:6px;color:#ffcc44;">🎁 Hadiah: 🪙 ${q.reward.coins.toLocaleString()} — ${q.reward.msg}</div>
+    </div>`;
+  }
+
+  if (done.length > 0) {
+    html += `<div style="margin-top:6px;background:rgba(0,0,0,.3);border:1px solid rgba(0,255,100,.2);border-radius:12px;padding:10px;">
+      <div style="font-size:12px;color:#aaa;margin-bottom:6px;">✅ Quest Selesai:</div>`;
+    for (let qid of done) {
+      const q = questDB[qid]; if(!q) continue;
+      html += `<div style="font-size:12px;color:#00ff8888;padding:3px 0;">✓ ${q.title}</div>`;
+    }
+    html += `</div>`;
+  }
+
+  html += `<button class="btn" onclick="showPage('start')" style="margin-top:14px;">🔙 Kembali</button>`;
+  content.innerHTML = html;
+}
+
+function showQuestComplete(q) {
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;top:30%;left:50%;transform:translate(-50%,-50%);z-index:99999;background:rgba(10,20,0,.97);border:2px solid #ffd700;border-radius:16px;padding:22px 32px;text-align:center;max-width:300px;";
+  box.innerHTML = `<div style="font-size:22px">✅ Quest Selesai!</div>
+    <div style="font-size:15px;color:#ffd700;font-weight:bold;margin:6px 0">${q.title}</div>
+    <div style="font-size:12px;color:#aaa;margin:4px 0">${q.reward.msg}</div>
+    <div style="color:#ffd700;font-size:16px;font-weight:bold;margin-top:6px">+🪙 ${q.reward.coins.toLocaleString()}</div>
+    <button onclick="this.parentElement.remove()" style="margin-top:12px;padding:6px 18px;border-radius:8px;border:1px solid #ffd700;background:rgba(255,200,50,.15);color:#ffd700;cursor:pointer;">OK</button>`;
+  document.body.appendChild(box);
+}
+
+function renderQuestPanel(target) {
+  const active = activeQuests.filter(id => questLog[id] && !questLog[id].done);
+  const done   = activeQuests.filter(id => questLog[id] && questLog[id].done);
+
+  let html = `<div style="background:rgba(0,0,0,.4);border:1px solid rgba(255,200,80,.3);border-radius:12px;padding:14px;">
+    <h3 style="color:#ffd700;margin:0 0 10px;">📜 Quest Log</h3>`;
+
+  if (active.length === 0 && done.length === 0) {
+    html += `<p style="color:#aaa;font-size:13px;">Belum ada quest. Mulai mancing dulu!</p>`;
+  }
+
+  for (let qid of active) {
+    const q = questDB[qid]; if(!q) continue;
+    const stepsHtml = q.steps.map((s,i)=>{
+      const ok = s.check();
+      return `<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:11px;">
+        <span style="font-size:14px">${ok?'✅':'⬜'}</span>
+        <span style="color:${ok?'#00ff88':'#ccc'};text-decoration:${ok?'line-through':'none'}">${s.text}</span>
+      </div>`;
+    }).join('');
+    html += `<div style="background:rgba(255,200,50,.06);border:1px solid rgba(255,200,50,.3);border-radius:10px;padding:10px;margin-bottom:8px;">
+      <div style="font-size:13px;font-weight:bold;color:#ffd700;margin-bottom:4px;">📖 ${q.title}</div>
+      <div style="font-size:11px;color:#aaa;margin-bottom:6px;">${q.desc}</div>
+      ${stepsHtml}
+      <div style="font-size:11px;color:#ffcc44;margin-top:6px;">Hadiah: 🪙 ${q.reward.coins.toLocaleString()}</div>
+    </div>`;
+  }
+
+  if (done.length > 0) {
+    html += `<div style="font-size:11px;color:#aaa;margin-top:8px;">✅ Selesai: ${done.map(id=>questDB[id]?.title||id).join(', ')}</div>`;
+  }
+
+  html += `</div>`;
+  target.innerHTML = html;
+}
+// ============================================================
+// SKILL SYSTEM
+// ============================================================
+const skillDB = {
+  slash:    {id:"slash",    name:"Power Slash",   emoji:"⚔",  desc:"Serang keras x2 ATK normal",   cooldown:3, rankReq:"-",  color:"#ff8800",
+             effect:(b)=>{ let dmg=Math.floor((10+(charRankList.indexOf(charRank)*8)+(charLevel*2))*2*(0.9+Math.random()*.2)); return {dmg, log:`⚔ Power Slash! -${dmg} HP`}; }},
+  shield:   {id:"shield",   name:"Iron Shield",   emoji:"🛡",  desc:"Blok semua damage 1 giliran",  cooldown:4, rankReq:"E",  color:"#4da6ff",
+             effect:(b)=>{ charShield=9999; return {dmg:0, log:`🛡 Shield aktif! Damage blok 1 giliran`}; }},
+  heal:     {id:"heal",     name:"Heal",           emoji:"💚",  desc:"Pulihkan 30% HP max",          cooldown:5, rankReq:"D",  color:"#00cc44",
+             effect:(b)=>{ let h=Math.floor(charHpMax*.3); charHp=Math.min(charHpMax,charHp+h); return {dmg:0, log:`💚 Heal +${h} HP (${charHp}/${charHpMax})`}; }},
+  burst:    {id:"burst",    name:"Burst Nova",     emoji:"💥",  desc:"Serang semua monster +80% ATK",cooldown:6, rankReq:"C",  color:"#ff4dff",
+             effect:(b)=>{ let base=10+(charRankList.indexOf(charRank)*8)+(charLevel*2); let dmg=Math.floor(base*1.8); b.monsters.forEach(m=>{if(m.currentHp>0)m.currentHp=Math.max(0,m.currentHp-dmg);}); return {dmg, log:`💥 Burst Nova! Semua monster -${dmg} HP`}; }},
+  lifesteal:{id:"lifesteal",name:"Life Steal",     emoji:"🩸",  desc:"Serang + heal 50% damage dealt",cooldown:5,rankReq:"B",  color:"#cc0044",
+             effect:(b)=>{ let dmg=Math.floor((10+(charRankList.indexOf(charRank)*8)+(charLevel*2))*1.3*(0.8+Math.random()*.4)); let heal=Math.floor(dmg*.5); charHp=Math.min(charHpMax,charHp+heal); return {dmg, log:`🩸 Life Steal! -${dmg} HP, +${heal} HP`}; }},
+  void_edge:{id:"void_edge",name:"Void Edge",      emoji:"🌑",  desc:"Serang dengan true damage (ignore DEF)",cooldown:4,rankReq:"A",color:"#6600cc",
+             effect:(b)=>{ let dmg=Math.floor((10+(charRankList.indexOf(charRank)*8)+(charLevel*2))*2.5); return {dmg, log:`🌑 Void Edge! True damage -${dmg} HP`}; }},
+  godstrike:{id:"godstrike",name:"God Strike",     emoji:"🌟",  desc:"Serang x5 ATK — CD 8 giliran", cooldown:8,rankReq:"S",  color:"#ffd700",
+             effect:(b)=>{ let dmg=Math.floor((10+(charRankList.indexOf(charRank)*8)+(charLevel*2))*5); return {dmg, log:`🌟 GOD STRIKE! -${dmg} HP`}; }},
+};
+
+function getAvailableSkills() {
+  const charIdx = charRankList.indexOf(charRank);
+  return Object.values(skillDB).filter(s => charRankList.indexOf(s.rankReq) <= charIdx);
+}
+
+// ============================================================
+// CRAFT SYSTEM
+// ============================================================
+// ============================================================
+// CRAFT DATABASE — 3 kategori: weapon, armor, relic (cincin)
+// Tier sesuai rank: E, D, C, B, A, S, SS, SSS
+// stats: atk%, def%, hpFlat, expBonus, special
+// ============================================================
+const craftDB = [
+  // ══════════ TIER E ══════════
+  {id:"iron_sword",    name:"Iron Sword",      emoji:"🗡",  slot:"weapon", tier:"E",
+   rarity:"Common",   color:"#aaaaaa", price:500,
+   ingredients:[{id:"iron_shard",qty:5},{id:"broken_sword",qty:2}],
+   stats:{atk:10}, desc:"+10% ATK. Senjata pemula dari pecahan besi.",
+   reqRank:"-"},
+  {id:"slime_coat",    name:"Slime Coat",       emoji:"🧥",  slot:"armor",  tier:"E",
+   rarity:"Common",   color:"#44ff44", price:400,
+   ingredients:[{id:"slime_gel",qty:6},{id:"slime_core",qty:2}],
+   stats:{hp:20, def:5}, desc:"+20 HP, +5% DEF. Mantel lendir yang mengeras.",
+   reqRank:"-"},
+  {id:"goblin_ring",   name:"Goblin Talisman",  emoji:"💚",  slot:"relic",  tier:"E",
+   rarity:"Common",   color:"#88cc44", price:350,
+   ingredients:[{id:"goblin_ear",qty:3},{id:"bat_wing",qty:2}],
+   stats:{exp:15}, desc:"+15% EXP. Jimat goblin membawa sedikit keberuntungan.",
+   reqRank:"-"},
+
+  // ══════════ TIER D ══════════
+  {id:"wolf_blade",    name:"Wolf Blade",        emoji:"⚔",   slot:"weapon", tier:"D",
+   rarity:"Uncommon", color:"#9966ff", price:2000,
+   ingredients:[{id:"wolf_fang",qty:4},{id:"iron_shard",qty:8},{id:"dark_fang",qty:2}],
+   stats:{atk:22}, desc:"+22% ATK. Bilah dari taring serigala bayangan.",
+   reqRank:"E"},
+  {id:"shadow_hide",   name:"Shadow Hide",       emoji:"🥷",  slot:"armor",  tier:"D",
+   rarity:"Uncommon", color:"#663399", price:1800,
+   ingredients:[{id:"shadow_fur",qty:3},{id:"bat_wing",qty:4}],
+   stats:{hp:50, def:12}, desc:"+50 HP, +12% DEF. Kulit bayangan menyerap damage.",
+   reqRank:"E"},
+  {id:"bat_ring",      name:"Sonar Ring",        emoji:"🦇",  slot:"relic",  tier:"D",
+   rarity:"Uncommon", color:"#6644aa", price:1500,
+   ingredients:[{id:"bat_wing",qty:3},{id:"dark_fang",qty:2}],
+   stats:{exp:25, atk:5}, desc:"+25% EXP, +5% ATK. Sonar kelelawar mempertajam insting.",
+   reqRank:"E"},
+
+  // ══════════ TIER C ══════════
+  {id:"bone_scythe",   name:"Bone Scythe",       emoji:"💀",  slot:"weapon", tier:"C",
+   rarity:"Rare",     color:"#cccccc", price:6000,
+   ingredients:[{id:"bone_shard",qty:8},{id:"death_rune",qty:3},{id:"dark_orb",qty:2}],
+   stats:{atk:38}, desc:"+38% ATK. Sabit dari tulang kuno yang mengandung rune kematian.",
+   reqRank:"D"},
+  {id:"soul_shroud",   name:"Soul Shroud",        emoji:"👻",  slot:"armor",  tier:"C",
+   rarity:"Rare",     color:"#aaaaff", price:5500,
+   ingredients:[{id:"soul_fragment",qty:3},{id:"rotten_flesh",qty:6},{id:"arcane_dust",qty:4}],
+   stats:{hp:100, def:20}, desc:"+100 HP, +20% DEF. Jiwa-jiwa gelap melindungimu.",
+   reqRank:"D"},
+  {id:"death_seal",    name:"Death Seal",         emoji:"☠",   slot:"relic",  tier:"C",
+   rarity:"Rare",     color:"#999999", price:5000,
+   ingredients:[{id:"death_rune",qty:4},{id:"toxic_gland",qty:3}],
+   stats:{exp:35, atk:10, def:5}, desc:"+35% EXP, +10% ATK, +5% DEF. Segel kematian membangkitkan potensi.",
+   reqRank:"D"},
+
+  // ══════════ TIER B ══════════
+  {id:"dragon_sword",  name:"Dragon Sword",       emoji:"🐉",  slot:"weapon", tier:"B",
+   rarity:"Epic",     color:"#ff6600", price:20000,
+   ingredients:[{id:"dragon_scale",qty:6},{id:"fire_core",qty:3},{id:"dragon_blood",qty:1}],
+   stats:{atk:60}, desc:"+60% ATK. Pedang dari sisik naga asli, mengandung api abadi.",
+   reqRank:"C"},
+  {id:"golem_plate",   name:"Golem Plate",        emoji:"🗿",  slot:"armor",  tier:"B",
+   rarity:"Epic",     color:"#aaaaaa", price:18000,
+   ingredients:[{id:"stone_core",qty:5},{id:"earth_crystal",qty:4},{id:"golem_heart",qty:1}],
+   stats:{hp:200, def:30}, desc:"+200 HP, +30% DEF. Baju zirah dari inti golem batu.",
+   reqRank:"C"},
+  {id:"berserker_ring",name:"Berserker Ring",      emoji:"👹",  slot:"relic",  tier:"B",
+   rarity:"Epic",     color:"#cc2200", price:16000,
+   ingredients:[{id:"rage_shard",qty:4},{id:"blood_crystal",qty:2},{id:"berserker_soul",qty:1}],
+   stats:{exp:50, atk:20}, desc:"+50% EXP, +20% ATK. Amarah berserker mengalir lewat cincinmu.",
+   reqRank:"C"},
+
+  // ══════════ TIER A ══════════
+  {id:"phoenix_blade", name:"Phoenix Blade",      emoji:"🦅",  slot:"weapon", tier:"A",
+   rarity:"Legendary",color:"#ff9900", price:80000,
+   ingredients:[{id:"phoenix_feather",qty:5},{id:"flame_heart",qty:2},{id:"rebirth_core",qty:1}],
+   stats:{atk:90}, desc:"+90% ATK. Bilah phoenix yang tak bisa dipadamkan.",
+   reqRank:"B"},
+  {id:"leviathan_mail",name:"Leviathan Mail",     emoji:"🐋",  slot:"armor",  tier:"A",
+   rarity:"Legendary",color:"#0099ff", price:75000,
+   ingredients:[{id:"leviathan_scale",qty:4},{id:"abyss_water",qty:2},{id:"sea_core",qty:1}],
+   stats:{hp:400, def:45}, desc:"+400 HP, +45% DEF. Baju zirah dari Leviathan laut.",
+   reqRank:"B"},
+  {id:"void_ring",     name:"Void Ring",           emoji:"🌑",  slot:"relic",  tier:"A",
+   rarity:"Legendary",color:"#6600ff", price:70000,
+   ingredients:[{id:"void_shard",qty:5},{id:"knight_soul",qty:2},{id:"darkness_core",qty:1}],
+   stats:{exp:70, atk:30, def:10}, desc:"+70% EXP, +30% ATK, +10% DEF. Cincin dari kekosongan murni.",
+   reqRank:"B"},
+
+  // ══════════ TIER S ══════════
+  {id:"demon_cleaver", name:"Demon Cleaver",      emoji:"😈",  slot:"weapon", tier:"S",
+   rarity:"Mythic",   color:"#ff0044", price:300000,
+   ingredients:[{id:"demon_horn",qty:3},{id:"arch_soul",qty:2},{id:"hell_crystal",qty:1}],
+   stats:{atk:130}, desc:"+130% ATK. Senjata dari tanduk arch demon yang membara.",
+   reqRank:"A"},
+  {id:"divine_vestment",name:"Divine Vestment",   emoji:"✨",  slot:"armor",  tier:"S",
+   rarity:"Mythic",   color:"#ffdd00", price:280000,
+   ingredients:[{id:"divine_fur",qty:3},{id:"celestial_core",qty:2},{id:"god_shard",qty:1}],
+   stats:{hp:800, def:60}, desc:"+800 HP, +60% DEF. Jubah divine beast melindungi seperti tuhan.",
+   reqRank:"A"},
+  {id:"chaos_signet",  name:"Chaos Signet",       emoji:"🌀",  slot:"relic",  tier:"S",
+   rarity:"Mythic",   color:"#cc00ff", price:250000,
+   ingredients:[{id:"chaos_orb",qty:2},{id:"void_crystal",qty:2},{id:"infinity_dust",qty:2}],
+   stats:{exp:100, atk:40, def:20}, desc:"+100% EXP, +40% ATK, +20% DEF. Meterai chaos mengalirkan kekuatan tak terbatas.",
+   reqRank:"A"},
+
+  // ══════════ TIER SS ══════════
+  {id:"fallen_blade",  name:"Fallen Angel Blade", emoji:"🌟",  slot:"weapon", tier:"SS",
+   rarity:"Secret",   color:"#ffffff", price:1000000,
+   ingredients:[{id:"angel_wing",qty:3},{id:"fallen_grace",qty:2},{id:"dragon_soul",qty:1}],
+   stats:{atk:180}, desc:"+180% ATK. Pedang malaikat jatuh yang menyimpan seribu jiwa.",
+   reqRank:"S+"},
+  {id:"void_titan_armor",name:"Void Titan Armor", emoji:"⚫",  slot:"armor",  tier:"SS",
+   rarity:"Secret",   color:"#440066", price:900000,
+   ingredients:[{id:"titan_core",qty:3},{id:"void_essence",qty:2},{id:"chaos_heart",qty:1}],
+   stats:{hp:1600, def:80}, desc:"+1600 HP, +80% DEF. Zirah dari kerangka Void Titan.",
+   reqRank:"S+"},
+  {id:"ancient_dragon_ring",name:"Ancient Dragon Ring",emoji:"🐲",slot:"relic",tier:"SS",
+   rarity:"Secret",   color:"#ff6600", price:850000,
+   ingredients:[{id:"ancient_scale",qty:3},{id:"world_flame",qty:2},{id:"holy_fragment",qty:1}],
+   stats:{exp:150, atk:60, def:30}, desc:"+150% EXP, +60% ATK, +30% DEF. Cincin dari sisik naga kuno.",
+   reqRank:"S+"},
+
+  // ══════════ TIER SSS ══════════
+  {id:"omega_sword",   name:"Omega Sword",         emoji:"Ω",  slot:"weapon", tier:"SSS",
+   rarity:"Secret",   color:"#ff0000", price:5000000,
+   ingredients:[{id:"omega_core",qty:3},{id:"zero_point",qty:2},{id:"absolute_void",qty:1}],
+   stats:{atk:300}, desc:"+300% ATK. Pedang yang memotong eksistensi itu sendiri.",
+   reqRank:"SSS+"},
+  {id:"origin_mantle", name:"Origin Mantle",        emoji:"✦",  slot:"armor",  tier:"SSS",
+   rarity:"Secret",   color:"#ffffff", price:4500000,
+   ingredients:[{id:"existence_fragment",qty:4},{id:"law_crystal",qty:2},{id:"creator_shard",qty:1}],
+   stats:{hp:3000, def:95}, desc:"+3000 HP, +95% DEF. Mantel dari asal semesta.",
+   reqRank:"SSS+"},
+  {id:"god_ring",      name:"God Ring",             emoji:"💍",  slot:"relic",  tier:"SSS",
+   rarity:"Secret",   color:"#ffff00", price:4000000,
+   ingredients:[{id:"creator_shard",qty:3},{id:"law_crystal",qty:3},{id:"existence_fragment",qty:3}],
+   stats:{exp:200, atk:100, def:50}, desc:"+200% EXP, +100% ATK, +50% DEF. Cincin yang dipakai sang pencipta.",
+   reqRank:"SSS+"},
+
+  // ══════════ CONSUMABLE ══════════
+  {id:"slime_potion",  name:"Slime Potion",         emoji:"🧪",  slot:"consumable", tier:"E",
+   rarity:"Uncommon", color:"#44ff44", price:200,
+   ingredients:[{id:"slime_gel",qty:3},{id:"magic_dew",qty:1}],
+   stats:{}, desc:"Restore 50HP saat battle.",
+   reqRank:"-"},
+  {id:"fire_bomb",     name:"Fire Bomb",             emoji:"🔥",  slot:"consumable", tier:"C",
+   rarity:"Rare",     color:"#ff6600", price:800,
+   ingredients:[{id:"fire_essence",qty:2},{id:"fire_core",qty:1}],
+   stats:{}, desc:"Ledakkan monster: flat -200HP.",
+   reqRank:"D"},
+  {id:"void_gem",      name:"Void Gem",              emoji:"🔮",  slot:"consumable", tier:"A",
+   rarity:"Epic",     color:"#6600cc", price:8000,
+   ingredients:[{id:"void_shard",qty:3},{id:"darkness_core",qty:1},{id:"knight_soul",qty:1}],
+   stats:{}, desc:"Kurangi semua skill CD -1.",
+   reqRank:"B"},
+  {id:"phoenix_elixir",name:"Phoenix Elixir",        emoji:"🌅",  slot:"consumable", tier:"S",
+   rarity:"Legendary",color:"#ff9900", price:20000,
+   ingredients:[{id:"phoenix_feather",qty:3},{id:"flame_heart",qty:1},{id:"rebirth_core",qty:1}],
+   stats:{}, desc:"Revive otomatis sekali saat HP 0.",
+   reqRank:"A"},
+];
+
+let craftInventory = []; // crafted usable items {id,name,type,slot,count,...}
+let equippedItems = { weapon:null, armor:null, relic:null }; // currently equipped per slot
+let charAtkBonus = 0;    // total atk % bonus from equipped items
+let charDefBonus = 0;    // damage reduction %
+let charExpBonus = 0;    // exp % bonus
+let hasRevive = false;   // phoenix elixir active
+
+function recalcStats() {
+  // Recompute all bonuses from equipped items
+  charAtkBonus = 0; charDefBonus = 0; charExpBonus = 0;
+  let hpBonus = 0;
+  for (let slot of ["weapon","armor","relic"]) {
+    const item = equippedItems[slot];
+    if (!item) continue;
+    charAtkBonus += item.stats?.atk || 0;
+    charDefBonus += item.stats?.def || 0;
+    charExpBonus += item.stats?.exp || 0;
+    hpBonus      += item.stats?.hp  || 0;
+  }
+  const baseHp = 100 + (charLevel*15) + (charRankList.indexOf(charRank)*30) + (prestigeLevel*20);
+  charHpMax = baseHp + hpBonus;
+  charHp = Math.min(charHp, charHpMax);
+}
+
+function equipItem(id) {
+  const item = craftInventory.find(i=>i.id===id && (i.slot==="weapon"||i.slot==="armor"||i.slot==="relic"));
+  if (!item) return;
+  const prev = equippedItems[item.slot];
+  if (prev && prev.id === id) {
+    // Unequip
+    equippedItems[item.slot] = null;
+  } else {
+    equippedItems[item.slot] = item;
+  }
+  recalcStats();
+  checkAchievements();
+  showCraftPage();
+}
+
+function useCraftItem(id, fromBattle=false) {
+  const item = craftInventory.find(i=>i.id===id && i.slot==="consumable");
+  if (!item || item.count <= 0) { if(!fromBattle)alert("Item tidak ada!"); return false; }
+  let used = false;
+  if (id === "slime_potion" || id === "hp_potion" || id === "big_hp_pot") {
+    const val = id==="big_hp_pot"?200:50;
+    charHp = Math.min(charHpMax, charHp + val);
+    if (fromBattle) showBattleLog(`💚 ${item.name}: +${val} HP (${charHp}/${charHpMax})`);
+    else alert(`💚 HP dipulihkan +${val}! (${charHp}/${charHpMax})`);
+    used = true;
+  } else if (id === "fire_bomb" || id === "fire_essence_bomb") {
+    if (fromBattle && currentBattle) {
+      const m = currentBattle.monsters[currentBattle.current];
+      if (m) { m.currentHp = Math.max(0, m.currentHp - 200); showBattleLog(`🔥 Fire Bomb! -200 HP ke ${m.name}`); }
+      used = true;
+    }
+  } else if (id === "void_gem") {
+    for (let k in skillCooldowns) skillCooldowns[k] = Math.max(0, skillCooldowns[k]-1);
+    if (fromBattle) showBattleLog(`🔮 Void Gem: semua CD -1`);
+    else alert("🔮 Semua skill CD -1!");
+    used = true;
+  } else if (id === "phoenix_elixir") {
+    hasRevive = true;
+    if (fromBattle) showBattleLog(`🌅 Phoenix Elixir siap! Auto-revive aktif`);
+    else alert("🌅 Phoenix Elixir: Auto-revive aktif untuk battle berikutnya!");
+    used = true;
+  }
+  if (used) { item.count--; if (item.count <= 0) craftInventory = craftInventory.filter(i=>!(i.id===id&&i.slot==="consumable")); }
+  return used;
+}
+
+function showBattleLog(msg) {
+  const log = document.getElementById("battleLog");
+  if (log) log.innerHTML = msg;
+}
+
+function addCraftItem(recipe) {
+  const isEquip = ["weapon","armor","relic"].includes(recipe.slot);
+  if (isEquip) {
+    // Equipment: only 1 copy, goes to craft inventory as equippable
+    const ex = craftInventory.find(i=>i.id===recipe.id);
+    if (!ex) craftInventory.push({...recipe, count:1});
+    else ex.count++;
+  } else {
+    // Consumable: stackable
+    const ex = craftInventory.find(i=>i.id===recipe.id);
+    if (ex) ex.count += (recipe.qty||1);
+    else craftInventory.push({...recipe, count:recipe.qty||1});
+  }
+}
+
+// ============================================================
+// SHOP SYSTEM
+// ============================================================
+const shopDB = [
+  {id:"hp_potion",   name:"HP Potion",     emoji:"❤",  price:500,   desc:"Restore 50HP",       type:"consumable", effect:"heal",   value:50,  icon:"shop_hp.png"},
+  {id:"big_hp_pot",  name:"Big HP Potion", emoji:"❤",  price:2000,  desc:"Restore 200HP",      type:"consumable", effect:"heal",   value:200, icon:"shop_bhp.png"},
+  {id:"atk_scroll",  name:"ATK Scroll",    emoji:"📜",  price:3000,  desc:"+15% ATK (1 battle)",type:"battle_buff",effect:"atk",   value:15,  turns:3, icon:"shop_atk.png"},
+  {id:"def_scroll",  name:"DEF Scroll",    emoji:"🛡",  price:3000,  desc:"Kurangi dmg 30% (1 battle)",type:"battle_buff",effect:"def",value:30,turns:3,icon:"shop_def.png"},
+  {id:"key_silver",  name:"Silver Key",    emoji:"🗝",  price:5000,  desc:"Buka pintu terkunci di dungeon",type:"key",effect:"unlock",tier:"silver",icon:"shop_key.png"},
+  {id:"key_gold",    name:"Gold Key",      emoji:"🔑",  price:20000, desc:"Buka pintu emas di dungeon",    type:"key",effect:"unlock",tier:"gold",  icon:"shop_gkey.png"},
+  {id:"fish_bait",   name:"Lucky Bait",    emoji:"🪱",  price:1500,  desc:"+50% chance Rare+ (10 cast)",   type:"fishing_buff",effect:"rare_boost",value:50,count:10,icon:"shop_bait.png"},
+  {id:"lure",        name:"Secret Lure",   emoji:"🎣",  price:10000, desc:"+100% chance Secret fish (5 cast)",type:"fishing_buff",effect:"secret_boost",value:100,count:5,icon:"shop_lure.png"},
+  {id:"chest_small", name:"Mystery Chest", emoji:"📦",  price:8000,  desc:"Buka dapat item acak",  type:"chest", icon:"shop_chest.png"},
+  {id:"chest_big",   name:"Epic Chest",    emoji:"🎁",  price:40000, desc:"Buka dapat item Rare+", type:"chest", icon:"shop_echest.png"},
+];
+
+let shopBuffs = {fishing_rare:0, fishing_secret:0, atk_scroll:0, def_scroll:0};
+let dungeonKeys = {silver:0, gold:0};
+
+function buyShopItem(id) {
+  const item = shopDB.find(i=>i.id===id);
+  if (!item) return;
+  if (coins < item.price) { alert(`🪙 Koin kurang! Butuh: ${item.price.toLocaleString()}`); return; }
+  coins -= item.price;
+  updateMenuUI();
+  if (item.type === "consumable") {
+    addCraftItem({id:item.id, name:item.name, effect:"heal", value:item.value, symbol:item.emoji, color:"#ff4444", rarity:"Common", price:0});
+    alert(`✅ ${item.name} dibeli! Bisa dipakai saat battle.`);
+  } else if (item.type === "key") {
+    dungeonKeys[item.tier] = (dungeonKeys[item.tier]||0)+1;
+    alert(`✅ ${item.name} x1 didapat! Kunci: 🗝${dungeonKeys.silver} 🔑${dungeonKeys.gold}`);
+  } else if (item.type === "fishing_buff") {
+    if (item.effect === "rare_boost")   { shopBuffs.fishing_rare   = (shopBuffs.fishing_rare||0)   + item.count; }
+    if (item.effect === "secret_boost") { shopBuffs.fishing_secret = (shopBuffs.fishing_secret||0) + item.count; }
+    alert(`✅ ${item.name} aktif! Efek: ${item.desc}`);
+  } else if (item.type === "battle_buff") {
+    if (item.effect === "atk") shopBuffs.atk_scroll = item.turns;
+    if (item.effect === "def") shopBuffs.def_scroll = item.turns;
+    alert(`✅ ${item.name} aktif selama ${item.turns} battle!`);
+  } else if (item.type === "chest") {
+    openChest(item);
+  }
+  checkQuestProgress();
+}
+
+function openChest(chestDef) {
+  const pool = Object.values(itemDB);
+  let eligible;
+  if (chestDef.id === "chest_big") eligible = pool.filter(i=>["Rare","Epic","Legendary","Mythic","Secret"].includes(i.rarity));
+  else eligible = pool;
+  const pick = eligible[Math.floor(Math.random()*eligible.length)];
+  const qty = Math.floor(Math.random()*3)+1;
+  addBattleItem(pick.name ? undefined : Object.keys(itemDB).find(k=>itemDB[k]===pick));
+  const key = Object.keys(itemDB).find(k=>itemDB[k]===pick);
+  if (key) { addBattleItem(key); }
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99999;background:rgba(10,5,0,.97);border:2px solid gold;border-radius:16px;padding:24px 36px;text-align:center;";
+  box.innerHTML = `<div style="font-size:28px">${chestDef.emoji} Chest Opened!</div>
+    <div style="margin-top:10px;font-size:16px;color:${pick?getRarityColor(pick.rarity):'#ffd700'};font-weight:bold;">
+      ${pick?pick.name:'???'} x${qty}
+    </div>
+    <button onclick="this.parentElement.remove()" style="margin-top:12px;padding:6px 18px;border-radius:8px;border:1px solid gold;background:rgba(255,200,50,.15);color:#ffd700;cursor:pointer;">OK</button>`;
+  document.body.appendChild(box);
+}
+
+// ============================================================
+// ACHIEVEMENT SYSTEM
+// ============================================================
+const achievementDB = {
+  first_fish:    {id:"first_fish",    title:"Pemancing Pertama",  emoji:"🎣", desc:"Tangkap ikan pertama",             reward:{coins:100}, check:()=>inventory.length>=1},
+  fish_10:       {id:"fish_10",       title:"Kolektor Ikan",      emoji:"🐟", desc:"Miliki 10+ jenis ikan",            reward:{coins:500}, check:()=>inventory.length>=10},
+  fish_secret:   {id:"fish_secret",   title:"Pemburu Rahasia",    emoji:"🔮", desc:"Tangkap 1 Secret Fish",            reward:{coins:5000},check:()=>inventory.some(i=>i.rarity==="Secret")},
+  rank_e:        {id:"rank_e",        title:"Rank E Achieved",    emoji:"⭐", desc:"Capai Rank E",                     reward:{coins:200}, check:()=>charRankList.indexOf(charRank)>=1},
+  rank_s:        {id:"rank_s",        title:"Rank S Legend",      emoji:"🌟", desc:"Capai Rank S",                     reward:{coins:50000},check:()=>charRankList.indexOf(charRank)>=charRankList.indexOf("S")},
+  rank_z:        {id:"rank_z",        title:"God of All Realms",  emoji:"🌌", desc:"Capai Rank Z",                     reward:{coins:9999999},check:()=>charRank==="Z"},
+  dungeon_10:    {id:"dungeon_10",    title:"Dungeon Crawler",    emoji:"🗺", desc:"Selesaikan 10 kamar dungeon",      reward:{coins:1000},check:()=>(questCounters["dungeon_total"]||0)>=10},
+  dungeon_100:   {id:"dungeon_100",   title:"Dungeon Master",     emoji:"💀", desc:"Selesaikan 100 kamar dungeon",     reward:{coins:20000},check:()=>(questCounters["dungeon_total"]||0)>=100},
+  craft_1:       {id:"craft_1",       title:"Craftsman",          emoji:"🔨", desc:"Craft item pertama",               reward:{coins:300}, check:()=>craftHistory.length>=1},
+  craft_5:       {id:"craft_5",       title:"Alchemist",          emoji:"⚗",  desc:"Craft 5 item berbeda",             reward:{coins:2000},check:()=>craftHistory.length>=5},
+  rich:          {id:"rich",          title:"Miliarder Tavern",   emoji:"💰", desc:"Kumpulkan 1.000.000 koin",         reward:{coins:100000},check:()=>coins>=1000000},
+  prestige_1:    {id:"prestige_1",    title:"Reborn",             emoji:"♾",  desc:"Prestige pertama kali",            reward:{coins:500000},check:()=>prestigeLevel>=1},
+  all_maps:      {id:"all_maps",      title:"Penjelajah Lautan",  emoji:"🌊", desc:"Pancing di semua 8 lokasi",        reward:{coins:10000},check:()=>fishingMaps.every(m=>questCounters["visited_"+m.id]>=1)},
+  boss_killed:   {id:"boss_killed",   title:"Boss Slayer",        emoji:"👑", desc:"Kalahkan 10 boss dungeon",         reward:{coins:30000},check:()=>(questCounters["boss_killed"]||0)>=10},
+  lv_20:         {id:"lv_20",         title:"Level Master",       emoji:"📈", desc:"Capai Char Level 20",              reward:{coins:50000},check:()=>charLevel>=20},
+};
+
+function checkAchievements() {
+  let anyNew = false;
+  for (let [id, ach] of Object.entries(achievementDB)) {
+    if (!achievements[id] && ach.check()) {
+      achievements[id] = {done:true, ts:Date.now()};
+      coins += ach.reward.coins;
+      updateMenuUI();
+      showAchievementPopup(ach);
+      anyNew = true;
+    }
+  }
+  return anyNew;
+}
+
+function showAchievementPopup(ach) {
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;bottom:80px;right:16px;z-index:99999;background:rgba(10,5,0,.96);border:2px solid #ffd700;border-radius:14px;padding:14px 18px;min-width:200px;animation:slideIn .3s ease;";
+  box.innerHTML = `<div style="font-size:11px;color:#aaa;">🏆 Achievement Unlocked!</div>
+    <div style="font-size:16px;font-weight:bold;color:#ffd700;margin:4px 0">${ach.emoji} ${ach.title}</div>
+    <div style="font-size:11px;color:#ccc">${ach.desc}</div>
+    <div style="font-size:12px;color:#ffd700;margin-top:4px">+🪙 ${ach.reward.coins.toLocaleString()}</div>`;
+  document.body.appendChild(box);
+  setTimeout(()=>{ box.style.opacity='0'; box.style.transition='.5s'; setTimeout(()=>box.remove(),600); }, 3000);
+}
+
+// ============================================================
+// PRESTIGE SYSTEM
+// ============================================================
+function canPrestige() {
+  return charRank === "Z";
+}
+
+function doPrestige() {
+  if (!canPrestige()) { alert("Harus capai Rank Z dulu!"); return; }
+  if (!confirm(`⚠️ Prestige akan reset:\n- Rank kembali ke No Rank\n- Level & EXP reset\n- Inventory & item reset\n- Koin tetap\n- Trophy tetap\n\nBonus: +${(prestigeLevel+1)*15}% semua coin & drop\n\nLanjutkan?`)) return;
+
+  prestigeLevel++;
+  prestigeBonus = 1 + (prestigeLevel * 0.15);
+
+  // Reset progression
+  charRank = "-"; charSubStep = 0;
+  charLevel = 1; charExp = 0;
+  charHpMax = 100 + (prestigeLevel * 20);
+  charHp = charHpMax;
+  charAtkBonus = prestigeLevel * 5; // carry-over bonus
+  inventory = [];
+  battleInventory = [];
+  craftInventory = [];
+  skillCooldowns = {};
+  activeBuffs = [];
+  questLog = {}; activeQuests = [];
+  questCounters = {};
+
+  updateMenuUI();
+  checkAchievements();
+
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99999;background:rgba(0,0,0,.97);border:3px solid #ff0;border-radius:20px;padding:32px 48px;text-align:center;";
+  box.innerHTML = `<div style="font-size:36px">♾ PRESTIGE!</div>
+    <div style="font-size:48px;font-weight:bold;color:#ffd700;animation:rainbow 1s linear infinite">Lv.${prestigeLevel}</div>
+    <div style="margin-top:10px;color:#f5e6c8;font-size:14px;">Kamu lahir kembali lebih kuat!<br>Bonus: +${prestigeLevel*15}% koin & drop</div>
+    <button onclick="this.parentElement.remove();showPage('start')" style="margin-top:16px;padding:10px 24px;border-radius:10px;border:2px solid #ffd700;background:rgba(255,200,50,.2);color:#ffd700;cursor:pointer;font-size:15px;font-weight:bold;">Mulai Lagi!</button>`;
+  document.body.appendChild(box);
+}
+
+// ============================================================
+// RANK HELPERS
+// ============================================================
+function updateRank() {
+  if(trophy>=500)rank="Legendary";
+  else if(trophy>=425)rank="Gold IV";
+  else if(trophy>=350)rank="Gold III";
+  else if(trophy>=300)rank="Gold II";
+  else if(trophy>=250)rank="Gold I";
+  else if(trophy>=200)rank="Silver III";
+  else if(trophy>=150)rank="Silver II";
+  else if(trophy>=100)rank="Silver I";
+  else if(trophy>=75)rank="Bronze III";
+  else if(trophy>=40)rank="Bronze II";
+  else if(trophy>=20)rank="Bronze I";
+  else rank="Newbie";
+}
+
+// Rank order — S/SS/SSS each have 3 internal upgrade steps before reaching +
+// charSubStep tracks progress within S, SS, SSS (0→1→2→3 then promote to +)
+const charRankList = ["-","E","D","C","B","A","S","S+","SS","SS+","SSS","SSS+","Z"];
+
+function getCharRankClass(r) {
+  const map = {
+    "-":"norank","E":"e","D":"d","C":"c","B":"b","A":"a",
+    "S":"s","S+":"s\\+",
+    "SS":"ss","SS+":"ss\\+",
+    "SSS":"sss","SSS+":"sss\\+",
+    "Z":"z"
+  };
+  return "char-rank-" + (map[r] || r.toLowerCase().replace(/\s+/g,"").replace("+","\\+"));
+}
+
+function displayRank(r) {
+  return r === '-' ? 'No Rank' : r;
+}
+
+function checkCharRankUp() {
+  // Rank up is done manually via button using materials
+}
+
+function showRankUp(r) {
+  const cls=getCharRankClass(r);
+  const box=document.createElement("div");
+  box.style.cssText="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99999;background:rgba(0,0,0,.93);border:2px solid gold;border-radius:18px;padding:30px 50px;text-align:center;";
+  box.innerHTML=`<div style="font-size:32px">⬆ RANK UP!</div><div style="font-size:48px;font-weight:bold;" class="${cls}">${displayRank(r)}</div><div style="margin-top:10px;color:#f5e6c8;">Karakter naik ke Rank ${displayRank(r)}!</div>`;
+  document.body.appendChild(box);
+  setTimeout(()=>box.remove(),2500);
+}
+
+function updateMenuUI() {
+  const el=id=>document.getElementById(id);
+  if(el("menuCoin"))el("menuCoin").innerText=coins.toLocaleString();
+  if(el("menuTrophy"))el("menuTrophy").innerText=trophy;
+  if(el("menuRank"))el("menuRank").innerText=rank;
+  if(el("menuCharRank"))el("menuCharRank").innerText=charRank;
+}
+
+// ============================================================
+// LOADING & PAGE
+// ============================================================
+function showLoading(page) {
+  document.getElementById('popup').style.display='flex';
+  setTimeout(()=>{document.getElementById('popup').style.display='none';showPage(page);},800);
+}
+
+function showPage(page) {
+  const content=document.getElementById('pageContent');
+  if(page==='start') {
+    content.innerHTML=`
+      <h2>⚔ Choose Your Activity</h2>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:16px;">
+        <div class="coin-badge">🪙 <span id="coinUI">${coins.toLocaleString()}</span></div>
+        <div class="trophy">🏆 <span id="trophyUI">${trophy}</span></div>
+        <div class="trophy">🎖 <span id="rankUI">${rank}</span></div>
+      </div>
+      <div style="background:rgba(0,0,0,.3);border:1px solid rgba(255,200,80,.3);border-radius:12px;padding:12px;margin-bottom:14px;">
+        <div style="font-size:13px;color:#ccc;margin-bottom:4px;">⚔ Character</div>
+        <div style="font-size:28px;font-weight:bold;" class="${getCharRankClass(charRank)}">${displayRank(charRank)}</div>
+        <div style="font-size:11px;color:#aaa;margin-top:4px;">Lv ${charLevel} &nbsp;|&nbsp; EXP: ${charExp}/${charLevel*50}</div>
+        <!-- EXP Bar -->
+        <div style="background:rgba(255,255,255,.1);border-radius:999px;height:5px;margin:5px 0;overflow:hidden;">
+          <div style="height:100%;border-radius:999px;background:linear-gradient(90deg,#ffd700,#ff8800);width:${Math.min(100,Math.round(charExp/(charLevel*50)*100))}%;transition:.5s;"></div>
+        </div>
+        <!-- HP Bar -->
+        <div style="font-size:11px;color:#ff4444;margin-top:4px;">❤ HP: ${charHp}/${charHpMax}</div>
+        <div style="background:rgba(255,255,255,.1);border-radius:999px;height:5px;margin:3px 0;overflow:hidden;">
+          <div style="height:100%;border-radius:999px;background:linear-gradient(90deg,#ff4444,#ff8800);width:${Math.min(100,Math.round(charHp/charHpMax*100))}%;transition:.5s;"></div>
+        </div>
+        <!-- Equipment summary -->
+        <div style="display:flex;gap:4px;justify-content:center;margin-top:6px;flex-wrap:wrap;">
+          ${["weapon","armor","relic"].map(s=>{const e=equippedItems[s];return e?`<span style="font-size:14px" title="${e.name}">${e.emoji}</span>`:`<span style="font-size:14px;opacity:.2">❔</span>`;}).join('')}
+        </div>
+      </div>
+      <button class="btn" onclick="startAdventure()">⚔ Adventure</button>
+      <button class="btn" onclick="startFishing()">🎣 Fishing</button>
+      <button class="btn" onclick="startDungeon()">🗺 Dungeon</button>
+      <button class="btn" onclick="startTraining()" style="background:linear-gradient(180deg,#1a3a5c,#0a1a2e);border-color:rgba(80,180,255,.5);">🏋 Training</button>
+      <button class="btn" onclick="showQuestPage()" style="background:linear-gradient(180deg,#3a2a00,#1a1000);border-color:rgba(255,200,50,.5);">📜 Quest</button>
+      <button class="btn" onclick="showShopPage()" style="background:linear-gradient(180deg,#2a0a4a,#0a0020);border-color:rgba(180,80,255,.5);">🏪 Toko</button>
+      <button class="btn" onclick="showCraftPage()" style="background:linear-gradient(180deg,#1a2a0a,#080e04);border-color:rgba(100,200,50,.5);">🔨 Craft</button>
+      <button class="btn" onclick="showAchievementPage()" style="background:linear-gradient(180deg,#1a1a00,#0a0a00);border-color:rgba(255,220,0,.4);">🏆 Achievement</button>
+      ${canPrestige()?`<button class="btn" onclick="doPrestige()" style="background:linear-gradient(180deg,#3a0000,#1a0000);border-color:#ff0000;box-shadow:0 0 20px #ff000055;">♾ PRESTIGE (Rank Z!)</button>`:''}
+    `;return;
+  }
+  const pages={
+    profile:`<h2>👤 Profile</h2><p>Nama: Demian Reivandika Ramadhan<br>Kelas: XI-5</p>
+      <div style="background:rgba(0,0,0,.3);border:1px solid rgba(255,200,80,.3);border-radius:12px;padding:12px;margin:10px 0;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;font-size:13px;">
+          <div>🪙 Koin: <b style="color:#ffd700">${coins.toLocaleString()}</b></div>
+          <div>🏆 Trophy: <b>${trophy}</b></div>
+          <div>🎖 Battle Rank: <b>${rank}</b></div>
+          <div>⚔ Char Rank: <b class="${getCharRankClass(charRank)}">${displayRank(charRank)}</b></div>
+          <div>🎣 Fish Lv: <b>${fishingLevel}</b></div>
+          <div>⭐ Char Lv: <b>${charLevel}</b></div>
+        </div>
+      </div>
+      <h3>🌐 Social Media</h3>
+      <div style="display:flex;gap:15px;justify-content:center;margin-top:10px;">
+        <img src="1776386512287.png" onclick="window.open('https://www.youtube.com/@derailuyuki','_blank')" style="width:60px;cursor:pointer;transition:.2s;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"/>
+        <img src="3d-icon-logo-tiktok-free-png.png" onclick="window.open('https://www.tiktok.com/@derailuyuki?_r=1&_t=ZS-95bIHlbLx4R','_blank')" style="width:60px;cursor:pointer;transition:.2s;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"/>
+      </div>`,
+    gallery:`<h2>🖼 Gallery</h2><button class="btn" onclick="showGallery('foto')">📸 Foto</button><button class="btn" onclick="showGallery('video')">🎥 Video</button><div id="galleryContent" style="margin-top:15px;"></div>`,
+    settings:`<h2>⚙ Settings</h2>
+      <select class="music-select" onchange="changeMusic(this.value)">
+        <option value="Medieval Tavern Song - Look Up [Fantasy Folk for D&D] [a2zHqqPEd5I].mp3">Tavern Song 1</option>
+        <option value="Medieval Tavern Song - The Best Seat in the House [Fantasy Folk _ D&D] [rqghQVHuIT4].mp3">Tavern Song 2</option>
+        <option value="Medieval Music – Cobblestone Village [jZ7a1yPaJh0].mp3">Cobblestone Village</option>
+      </select>
+      <button class="btn" id="muteBtn" onclick="toggleMute()">🔊 Sound ON</button>`,
+    exit:`<h2>🚪 Exit</h2><p>Terima kasih sudah bermain!</p>`
+  };
+  content.innerHTML=pages[page]||"<p>Halaman tidak ditemukan.</p>";
+}
+
+// ============================================================
+// TRAINING HUB
+// ============================================================
+function startTraining() {
+  const content = document.getElementById('pageContent');
+  const idx = charRankList.indexOf(charRank);
+  const nextRank = idx < charRankList.length-1 ? charRankList[idx+1] : null;
+
+  content.innerHTML = `
+    <h2 style="color:#4da6ff">🏋 Training Hub</h2>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;">
+      <div class="coin-badge">🪙 <span id="trainingCoin">${coins.toLocaleString()}</span></div>
+      <div class="trophy">⚔ <span class="${getCharRankClass(charRank)}" style="font-weight:bold">${displayRank(charRank)}</span></div>
+      <div class="trophy">🏆 Lv ${charLevel}</div>
+    </div>
+
+    <!-- Char Rank Progress Card -->
+    <div style="background:rgba(0,0,60,.4);border:1px solid rgba(80,150,255,.4);border-radius:14px;padding:14px;margin-bottom:14px;">
+      <div style="font-size:13px;color:#88aaff;margin-bottom:6px;">⚔ Character Rank</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px;">
+        <span style="font-size:30px;font-weight:bold;" class="${getCharRankClass(charRank)}">${displayRank(charRank)}</span>
+        ${nextRank ? `<span style="color:#aaa;font-size:20px">→</span><span style="font-size:30px;font-weight:bold;" class="${getCharRankClass(nextRank)}">${displayRank(nextRank)}</span>` : '<span style="color:#ffd700;font-size:14px;">MAX RANK</span>'}
+      </div>
+      <div style="font-size:11px;color:#aaa;margin-bottom:6px;">Char EXP: ${charExp} / ${charLevel*50} &nbsp;|&nbsp; Lv ${charLevel}</div>
+      <div style="background:rgba(255,255,255,.1);border-radius:999px;height:6px;overflow:hidden;margin-bottom:10px;">
+        <div style="height:100%;border-radius:999px;background:linear-gradient(90deg,#4da6ff,#b266ff);width:${Math.min(100,Math.round(charExp/(charLevel*50)*100))}%;transition:.5s;"></div>
+      </div>
+      ${nextRank ? `
+      <div style="display:flex;justify-content:center;">
+        <button onclick="showTrainingRankUp()" style="padding:10px 28px;border-radius:10px;border:2px solid gold;background:linear-gradient(180deg,rgba(80,50,0,.6),rgba(30,20,0,.8));color:#ffd700;cursor:pointer;font-size:14px;font-weight:bold;box-shadow:0 0 14px rgba(255,200,50,.3);">⬆ Rank Up</button>
+      </div>` : ''}
+    </div>
+
+    <!-- Rank Roadmap -->
+    <div style="background:rgba(0,0,0,.3);border:1px solid rgba(255,200,80,.2);border-radius:12px;padding:10px;margin-bottom:14px;overflow-x:auto;">
+      <div style="font-size:11px;color:#aaa;margin-bottom:8px;">📍 Jalur Rank</div>
+      <div style="display:flex;gap:3px;align-items:center;min-width:max-content;padding:2px 4px;flex-wrap:wrap;">
+        ${charRankList.map((r,i)=>{
+          const isCur = r===charRank;
+          const isDone = charRankList.indexOf(charRank) > i;
+          const isPlus = r.includes('+');
+          const isZ = r==='Z';
+          const stepRank = ["S","SS","SSS"].includes(r);
+          const displayR = r==='-'?'—':r;
+          const borderC = isZ?'#ff0000':isPlus?'#ff8800':'#555';
+          // Sub-step dots shown inside step-rank badge
+          const dotHtml = (stepRank && isCur)
+            ? `<div style="display:flex;gap:2px;justify-content:center;margin-top:2px;">${[0,1,2].map(d=>`<div style="width:6px;height:6px;border-radius:50%;background:${d<charSubStep?'#00ff88':d===charSubStep?'#ffd700':'#444'};"></div>`).join('')}</div>`
+            : '';
+          return `<span style="display:inline-flex;flex-direction:column;align-items:center;gap:1px;">
+            <span style="font-size:${isCur?'13px':'10px'};font-weight:bold;padding:2px 5px;border-radius:5px;
+              border:${isCur?'2px':'1px'} solid ${isCur?'gold':isDone?'#00ff8866':borderC};
+              background:${isCur?'rgba(255,200,50,.25)':isDone?'rgba(0,200,80,.08)':'rgba(0,0,0,.3)'};
+              ${isCur?'box-shadow:0 0 8px gold;':''}"
+              class="${getCharRankClass(r)}">${displayR}${dotHtml}</span>
+            ${i<charRankList.length-1?`<span style="color:#444;font-size:7px;">▼</span>`:''}
+          </span>`;
+        }).join('')}
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <button onclick="showTrainingBattleInv()" style="padding:14px 8px;border-radius:12px;border:1px solid #b266ff;background:rgba(100,50,200,.2);color:#b266ff;cursor:pointer;font-size:14px;font-weight:bold;">🗡 Battle Inventory</button>
+      <button onclick="openItemIndex()" style="padding:14px 8px;border-radius:12px;border:1px solid #4da6ff;background:rgba(50,100,200,.2);color:#4da6ff;cursor:pointer;font-size:14px;font-weight:bold;">📖 Item Index</button>
+      <button onclick="showTrainingSellItems()" style="padding:14px 8px;border-radius:12px;border:1px solid #00ff88;background:rgba(0,150,80,.2);color:#00ff88;cursor:pointer;font-size:14px;font-weight:bold;">💰 Jual Item</button>
+      <button onclick="openIndex()" style="padding:14px 8px;border-radius:12px;border:1px solid #ffd700;background:rgba(150,120,0,.2);color:#ffd700;cursor:pointer;font-size:14px;font-weight:bold;">🐟 Fish Index</button>
+    </div>
+
+    <button class="btn" onclick="showPage('start')">🔙 Kembali</button>
+    <div id="trainingResult" style="margin-top:10px;"></div>
+  `;
+}
+
+// Returns the rankUpRecipe key for the current state
+function getCurrentRecipeKey() {
+  const stepRanks = ["S","SS","SSS"];
+  if (stepRanks.includes(charRank)) return charRank + "_" + (charSubStep + 1);
+  return charRank;
+}
+
+// Returns whether current upgrade will promote rank or just increment subStep
+function willPromote() {
+  const stepRanks = ["S","SS","SSS"];
+  if (stepRanks.includes(charRank)) return charSubStep >= 2; // step 3 (index 2) promotes
+  return true;
+}
+
+// Returns display label for what this upgrade does
+function getUpgradeTargetLabel() {
+  const stepRanks = ["S","SS","SSS"];
+  if (stepRanks.includes(charRank)) {
+    if (charSubStep < 2) return charRank; // still stays at same rank
+    return charRank + "+"; // last step → promote to +
+  }
+  const idx = charRankList.indexOf(charRank);
+  return idx < charRankList.length - 1 ? charRankList[idx+1] : charRank;
+}
+
+function getRankUpGoldCost(rank) {
+  // For step-ranks, cost increases per step
+  const base = {
+    "-":100,
+    "E":500, "D":2000, "C":8000,
+    "B":30000, "A":120000,
+    "S":300000,   // step 1; step2=500k, step3=800k
+    "S+":2000000,
+    "SS":5000000, // step1; step2=8m, step3=12m
+    "SS+":30000000,
+    "SSS":80000000, // step1; step2=130m, step3=200m
+    "SSS+":500000000,
+  };
+  const stepMult = {"S":[1,1.67,2.67],"SS":[1,1.6,2.4],"SSS":[1,1.625,2.5]};
+  if (stepMult[rank]) {
+    const m = stepMult[rank][charSubStep] ?? 1;
+    return Math.round((base[rank] ?? 300000) * m);
+  }
+  return base[rank] ?? 999999999;
+}
+
+// Training sub-pages rendered in trainingResult div
+function showTrainingBattleInv() {
+  const target = document.getElementById('trainingResult');
+  if (!battleInventory || battleInventory.length === 0) {
+    target.innerHTML = `<div style="padding:20px;background:rgba(0,0,0,.3);border:1px solid #b266ff;border-radius:12px;">
+      <h3 style="color:#b266ff;margin:0 0 8px">🗡 Battle Inventory</h3>
+      <p style="color:#aaa;font-size:13px;">Belum ada item. Kalahkan monster di Dungeon!</p>
+    </div>`;
+    return;
+  }
+  let sorted = [...battleInventory].sort((a,b) => {
+    const ra = itemDB[a.id] ? rarityOrder.indexOf(itemDB[a.id].rarity) : 0;
+    const rb2 = itemDB[b.id] ? rarityOrder.indexOf(itemDB[b.id].rarity) : 0;
+    return rb2 - ra;
+  });
+  let html = `<div style="background:rgba(0,0,0,.3);border:1px solid #b266ff;border-radius:12px;padding:12px;">
+    <h3 style="color:#b266ff;margin:0 0 6px">🗡 Battle Inventory</h3>
+    <p style="font-size:10px;color:#aaa;margin:0 0 10px">Klik item untuk detail. Gunakan di Rank Up!</p>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;">`;
+  for (let item of sorted) {
+    let it = itemDB[item.id]; if (!it) continue;
+    let col = getRarityColor(it.rarity), rc = getRarityClass(it.rarity);
+    html += `<div style="display:flex;flex-direction:column;align-items:center;padding:8px 4px;border:1px solid ${col};border-radius:10px;background:rgba(0,0,0,.45);box-shadow:0 0 8px ${col}44;cursor:pointer;" onclick="showItemDetail('${item.id}')">
+      <div style="width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:6px;">
+        <img src="${getItemSvg(item.id)}" style="width:100%;height:100%;object-fit:cover;margin:0;border-radius:6px;">
+      </div>
+      <div style="margin-top:4px;font-size:9px;text-align:center;line-height:1.4;">
+        <b style="font-size:9px;">${it.name}</b><br>
+        <span class="${rc}" style="font-size:8px;">${it.rarity}</span><br>
+        <span style="color:#ffd700;font-size:10px;font-weight:bold;">x${item.count}</span>
+      </div>
+    </div>`;
+  }
+  html += `</div></div>`;
+  target.innerHTML = html;
+  target.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// Sell battle items
+let sellBattleSelected = {};
+function showTrainingSellItems() {
+  const target = document.getElementById('trainingResult');
+  if (!battleInventory || battleInventory.length === 0) {
+    target.innerHTML = `<div style="padding:20px;background:rgba(0,0,0,.3);border:1px solid #00ff88;border-radius:12px;">
+      <h3 style="color:#00ff88;margin:0 0 8px">💰 Jual Item</h3>
+      <p style="color:#aaa;font-size:13px;">Tidak ada item untuk dijual. Kalahkan monster!</p>
+    </div>`;
+    return;
+  }
+  sellBattleSelected = {};
+  renderTrainingSellItems(target);
+}
+
+function renderTrainingSellItems(target) {
+  let sorted = [...battleInventory].sort((a,b) => {
+    const ra = itemDB[a.id] ? rarityOrder.indexOf(itemDB[a.id].rarity) : 0;
+    const rb2 = itemDB[b.id] ? rarityOrder.indexOf(itemDB[b.id].rarity) : 0;
+    return rb2 - ra;
+  });
+  let totalV = Object.entries(sellBattleSelected).reduce((s,[id,q]) => {
+    let it = itemDB[id]; return s + (it ? getBattleItemPrice(id)*q : 0);
+  }, 0);
+  let totalQ = Object.values(sellBattleSelected).reduce((s,v) => s+v, 0);
+
+  let html = `<div style="background:rgba(0,0,0,.3);border:1px solid #00ff88;border-radius:12px;padding:12px;">
+    <h3 style="color:#00ff88;margin:0 0 6px">💰 Jual Item Drop</h3>
+    <div style="background:rgba(0,200,100,.1);border:1px solid rgba(0,255,100,.3);border-radius:10px;padding:8px;margin-bottom:10px;font-size:12px;">
+      <div>Dipilih: <b>${totalQ}</b> &nbsp;|&nbsp; Total: <b style="color:#ffd700">🪙 ${totalV.toLocaleString()}</b></div>
+      <div style="display:flex;gap:6px;margin-top:6px;justify-content:center;flex-wrap:wrap;">
+        <button onclick="sellBattleSelected={};renderTrainingSellItems(document.getElementById('trainingResult'))" style="padding:5px 10px;border-radius:8px;border:1px solid #aaa;background:rgba(100,100,100,.3);color:#f5e6c8;cursor:pointer;font-size:11px;">✖ Batal</button>
+        <button onclick="selectAllBattleSell()" style="padding:5px 10px;border-radius:8px;border:1px solid gold;background:rgba(255,200,80,.2);color:#ffd700;cursor:pointer;font-size:11px;">☑ Semua</button>
+        <button onclick="confirmBattleSell()" style="padding:5px 12px;border-radius:8px;border:1px solid #00ff88;background:rgba(0,200,100,.2);color:#00ff88;cursor:pointer;font-size:11px;font-weight:bold;">💰 JUAL</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;">`;
+
+  for (let item of sorted) {
+    let it = itemDB[item.id]; if (!it) continue;
+    let col = getRarityColor(it.rarity), rc = getRarityClass(it.rarity);
+    let qty = sellBattleSelected[item.id] || 0, isSel = qty > 0;
+    let price = getBattleItemPrice(item.id);
+    html += `<div class="sell-item${isSel?' selected':''}" style="border:1px solid ${col};box-shadow:0 0 8px ${col}44;" onclick="toggleBattleSellItem('${item.id}')">
+      <div class="sell-check">✓</div>
+      <div style="width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:6px;">
+        <img src="${getItemSvg(item.id)}" style="width:100%;height:100%;object-fit:cover;margin:0;border-radius:6px;">
+      </div>
+      <div style="margin-top:4px;font-size:9px;text-align:center;line-height:1.4;">
+        <b style="font-size:9px;">${it.name}</b><br>
+        <span class="${rc}" style="font-size:8px;">${it.rarity}</span><br>
+        <span style="color:#ffd700;font-size:9px;">x${item.count}</span><br>
+        <span style="color:#aaa;font-size:8px;">🪙${price}</span>
+        ${isSel ? `<div style="color:#ffd700;font-size:8px;font-weight:bold;">Jual:${qty}</div>` : ''}
+      </div>
+    </div>`;
+  }
+  html += `</div></div>`;
+  target.innerHTML = html;
+  target.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function getBattleItemPrice(id) {
+  const it = itemDB[id]; if (!it) return 10;
+  const prices = {Common:30, Uncommon:100, Rare:350, Epic:1200, Legendary:5000, Mythic:20000, Secret:100000};
+  return prices[it.rarity] || 30;
+}
+
+function toggleBattleSellItem(id) {
+  let item = battleInventory.find(i => i.id === id); if (!item) return;
+  if (!sellBattleSelected[id]) sellBattleSelected[id] = 0;
+  sellBattleSelected[id]++;
+  if (sellBattleSelected[id] > item.count) sellBattleSelected[id] = 0;
+  if (sellBattleSelected[id] === 0) delete sellBattleSelected[id];
+  renderTrainingSellItems(document.getElementById('trainingResult'));
+}
+
+function selectAllBattleSell() {
+  for (let item of battleInventory) sellBattleSelected[item.id] = item.count;
+  renderTrainingSellItems(document.getElementById('trainingResult'));
+}
+
+function confirmBattleSell() {
+  let total = 0, qty = 0;
+  for (let [id, q] of Object.entries(sellBattleSelected)) {
+    let item = battleInventory.find(i => i.id === id);
+    if (item && q > 0) { total += getBattleItemPrice(id) * q; qty += q; item.count -= q; }
+  }
+  battleInventory = battleInventory.filter(i => i.count > 0);
+  coins += total; sellBattleSelected = {}; updateMenuUI();
+  const tc = document.getElementById('trainingCoin');
+  if (tc) tc.innerText = coins.toLocaleString();
+  const target = document.getElementById('trainingResult');
+  if (target) target.innerHTML = `<div style="padding:20px;text-align:center;background:rgba(0,200,100,.1);border:1px solid #00ff88;border-radius:12px;">
+    <div style="font-size:22px">💰 Terjual!</div>
+    <div style="font-size:14px;margin:6px 0;">${qty} item berhasil dijual</div>
+    <div style="font-size:20px;color:#ffd700;font-weight:bold;">+🪙 ${total.toLocaleString()}</div>
+    <div style="font-size:12px;color:#aaa;margin-top:4px;">Koin: 🪙 ${coins.toLocaleString()}</div>
+    <button onclick="showTrainingSellItems()" style="margin-top:10px;padding:8px 18px;border-radius:8px;border:1px solid #00ff88;background:rgba(0,200,100,.2);color:#00ff88;cursor:pointer;">💰 Jual Lagi</button>
+  </div>`;
+}
+
+// Rank Up via Material (shown in Training)
+// Rank Up — requires BOTH items AND coins
+function showTrainingRankUp() {
+  const target = document.getElementById('trainingResult');
+  const idx = charRankList.indexOf(charRank);
+  if (idx >= charRankList.length-1) {
+    target.innerHTML = `<div style="padding:16px;background:rgba(0,0,0,.3);border:1px solid #ffd700;border-radius:12px;text-align:center;">
+      <div style="font-size:24px">🌟</div>
+      <div style="color:#ffd700;font-size:15px;font-weight:bold;">Rank Tertinggi Tercapai!</div>
+    </div>`;
+    return;
+  }
+
+  const stepRanks = ["S","SS","SSS"];
+  const isStepRank = stepRanks.includes(charRank);
+  const recipeKey = getCurrentRecipeKey();
+  const targetLabel = getUpgradeTargetLabel();
+  const promoting = willPromote();
+  const recipe = rankUpRecipe[recipeKey] || [];
+  const goldCost = getRankUpGoldCost(charRank);
+
+  // Stage label
+  let stageLabel = "";
+  if (charRank === "-")  stageLabel = "🟢 Tahap Awal — Tanpa Rank";
+  else if (["E","D","C"].includes(charRank)) stageLabel = "🟢 Stage 1 — Easy";
+  else if (["B","A"].includes(charRank))     stageLabel = "🟡 Stage 2 — Normal";
+  else if (isStepRank) {
+    const labels = ["🔵 Step 1/3 — Normal","🟠 Step 2/3 — Hard","🔴 Step 3/3 — Very Hard"];
+    stageLabel = labels[charSubStep] || "🔵 Step 1/3";
+  } else if (charRank === "S+")  stageLabel = "🟡 Naik Tier → SS";
+  else if (charRank === "SS+")   stageLabel = "🟡 Naik Tier → SSS";
+  else if (charRank === "SSS+")  stageLabel = "🔴 Final Stage → Z";
+
+  let allMatOk = true;
+  let matHtml = '';
+  for (let mat of recipe) {
+    let it = itemDB[mat.id];
+    let owned = battleInventory.find(i => i.id === mat.id);
+    let have = owned ? owned.count : 0;
+    let ok = have >= mat.qty;
+    if (!ok) allMatOk = false;
+    let col = it ? it.color : '#aaa';
+    matHtml += `
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;
+        background:rgba(0,0,0,.35);border:1px solid ${ok?'#00ff88':'rgba(255,80,80,.5)'};">
+        <div style="width:40px;height:40px;border-radius:8px;overflow:hidden;flex-shrink:0;border:1px solid ${col}50;">
+          <img src="${getItemSvg(mat.id)}" style="width:40px;height:40px;object-fit:cover;margin:0;border-radius:8px;">
+        </div>
+        <div style="flex:1;text-align:left;">
+          <div style="font-size:12px;font-weight:bold;color:#f5e6c8;">${it ? it.name : mat.id}</div>
+          <div style="font-size:11px;color:#aaa;">${it ? it.rarity : ''}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:13px;font-weight:bold;color:${ok?'#00ff88':'#ff4444'}">${have}/${mat.qty}</div>
+          <div style="font-size:16px;">${ok ? '✅' : '❌'}</div>
+        </div>
+      </div>`;
+  }
+
+  const goldOk = coins >= goldCost;
+  const canRankUp = allMatOk && goldOk;
+
+  // Sub-step progress bar for S/SS/SSS
+  let progressHtml = '';
+  if (isStepRank) {
+    const dots = [0,1,2].map(i => {
+      const done = i < charSubStep;
+      const cur  = i === charSubStep;
+      return `<div style="flex:1;height:8px;border-radius:4px;margin:0 2px;
+        background:${done?'#00ff88':cur?'#ffd700':'rgba(255,255,255,.1)'};
+        ${cur?'box-shadow:0 0 8px #ffd700':''};
+        border:1px solid ${done?'#00ff88':cur?'#ffd700':'#444'};"></div>`;
+    }).join('');
+    progressHtml = `
+      <div style="margin-bottom:10px;">
+        <div style="font-size:10px;color:#aaa;margin-bottom:4px;">Progress ke ${charRank}+ : ${charSubStep}/3 selesai</div>
+        <div style="display:flex;gap:2px;">${dots}</div>
+      </div>`;
+  }
+
+  target.innerHTML = `
+    <div style="background:rgba(0,0,0,.4);border:2px solid gold;border-radius:14px;padding:16px;">
+      <h3 style="color:#ffd700;margin:0 0 4px;font-size:16px;">⬆ Upgrade Rank</h3>
+      <div style="font-size:11px;margin-bottom:12px;padding:4px 10px;border-radius:999px;display:inline-block;
+        background:rgba(255,200,50,.1);border:1px solid rgba(255,200,50,.3);color:#ffcc44;">${stageLabel}</div>
+
+      <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:12px;">
+        <div style="text-align:center;">
+          <div style="font-size:32px;font-weight:bold;" class="${getCharRankClass(charRank)}">${displayRank(charRank)}</div>
+          <div style="font-size:10px;color:#aaa;">Sekarang</div>
+        </div>
+        <div style="font-size:24px;color:#ffd700;">${promoting ? '→' : '↑'}</div>
+        <div style="text-align:center;">
+          <div style="font-size:32px;font-weight:bold;" class="${getCharRankClass(targetLabel)}">${displayRank(targetLabel)}</div>
+          <div style="font-size:10px;color:#aaa;">${promoting ? 'Naik Rank' : 'Upgrade'}</div>
+        </div>
+      </div>
+
+      ${progressHtml}
+
+      <div style="font-size:12px;color:#aaa;text-align:left;margin-bottom:8px;">📋 Syarat:</div>
+
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;
+        background:rgba(0,0,0,.35);border:1px solid ${goldOk?'#00ff88':'rgba(255,80,80,.5)'};margin-bottom:6px;">
+        <div style="width:40px;height:40px;border-radius:8px;background:rgba(255,215,0,.2);border:1px solid rgba(255,215,0,.5);
+          display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🪙</div>
+        <div style="flex:1;text-align:left;">
+          <div style="font-size:12px;font-weight:bold;color:#f5e6c8;">Koin</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px;font-weight:bold;color:${goldOk?'#00ff88':'#ff4444'}">${coins.toLocaleString()} / ${goldCost.toLocaleString()}</div>
+          <div style="font-size:16px;">${goldOk ? '✅' : '❌'}</div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">${matHtml}</div>
+
+      <div style="background:rgba(0,0,0,.3);border-radius:10px;padding:8px;margin-bottom:12px;font-size:12px;">
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:#aaa;">🪙 Koin:</span>
+          <span style="color:${goldOk?'#00ff88':'#ff4444'};font-weight:bold;">${goldOk?'Cukup ✅':'Kurang ❌'}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;">
+          <span style="color:#aaa;">📦 Material:</span>
+          <span style="color:${allMatOk?'#00ff88':'#ff4444'};font-weight:bold;">${allMatOk?'Lengkap ✅':'Kurang ❌'}</span>
+        </div>
+      </div>
+
+      ${canRankUp
+        ? `<button onclick="doRankUp()" style="width:100%;padding:14px;border-radius:12px;
+            border:2px solid #00ff88;background:linear-gradient(180deg,rgba(0,120,60,.5),rgba(0,60,30,.7));
+            color:#00ff88;cursor:pointer;font-size:15px;font-weight:bold;
+            box-shadow:0 0 20px rgba(0,255,136,.3);">
+            ⬆ ${promoting ? 'RANK UP KE '+displayRank(targetLabel)+'!' : 'UPGRADE ('+displayRank(charRank)+')'}
+           </button>`
+        : `<div style="padding:10px;border-radius:10px;background:rgba(80,0,0,.3);border:1px solid rgba(255,80,80,.4);
+              color:#ff8888;font-size:12px;text-align:center;">
+              ❌ ${!goldOk && !allMatOk ? 'Koin & material kurang!' : !goldOk ? 'Koin tidak cukup!' : 'Material kurang!'}<br>
+              <span style="color:#aaa;font-size:11px;">Kumpulkan dari dungeon & jual item/ikan</span>
+           </div>`
+      }
+    </div>`;
+  target.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function doRankUp() {
+  const recipeKey = getCurrentRecipeKey();
+  const recipe = rankUpRecipe[recipeKey] || [];
+  const goldCost = getRankUpGoldCost(charRank);
+
+  if (coins < goldCost) { alert("Koin tidak cukup! Butuh: " + goldCost.toLocaleString()); return; }
+  for (let mat of recipe) {
+    let owned = battleInventory.find(i => i.id === mat.id);
+    if (!owned || owned.count < mat.qty) {
+      alert("Material kurang: " + (itemDB[mat.id]?.name || mat.id) + " (Butuh " + mat.qty + ")");
+      return;
+    }
+  }
+  coins -= goldCost;
+  for (let mat of recipe) {
+    let owned = battleInventory.find(i => i.id === mat.id);
+    owned.count -= mat.qty;
+  }
+  battleInventory = battleInventory.filter(i => i.count > 0);
+
+  const stepRanks = ["S","SS","SSS"];
+  if (stepRanks.includes(charRank)) {
+    if (charSubStep < 2) {
+      // Not yet at step 3 — increment subStep, rank stays same
+      charSubStep++;
+      updateMenuUI();
+      // Show a "Upgrade!" toast (not full rank up popup)
+      const box = document.createElement("div");
+      box.style.cssText = "position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99999;background:rgba(0,0,0,.93);border:2px solid #ffd700;border-radius:18px;padding:24px 40px;text-align:center;";
+      box.innerHTML = `<div style="font-size:26px">⬆ Upgrade!</div><div style="font-size:20px;color:#ffd700;margin-top:6px;">${displayRank(charRank)} [${charSubStep}/3]</div><div style="font-size:13px;color:#aaa;margin-top:6px;">Lanjutkan upgrade untuk mencapai ${charRank}+!</div>`;
+      document.body.appendChild(box);
+      setTimeout(() => box.remove(), 2400);
+    } else {
+      // Step 3 complete — promote to +
+      charSubStep = 0;
+      const idx = charRankList.indexOf(charRank);
+      charRank = charRankList[idx + 1]; // e.g. S → S+
+      updateMenuUI();
+      showRankUp(charRank);
+    }
+  } else {
+    // Normal rank — just advance
+    charSubStep = 0;
+    const idx = charRankList.indexOf(charRank);
+    if (idx < charRankList.length - 1) charRank = charRankList[idx + 1];
+    updateMenuUI();
+    showRankUp(charRank);
+  }
+  checkQuestProgress();
+  setTimeout(() => startTraining(), 2600);
+}
+
+// ============================================================
+// GALLERY
+// ============================================================
+let currentSlide=0;
+function showGallery(type){
+  const box=document.getElementById("galleryContent");
+  if(type==="foto")box.innerHTML=`<h3>📸 Foto</h3><div class="slider"><button class="arrow" onclick="prevSlide()">◀</button><div class="slide active"><img src="foto1.jpg"></div><div class="slide"><img src="foto2.jpg"></div><button class="arrow" onclick="nextSlide()">▶</button></div>`;
+  if(type==="video")box.innerHTML=`<h3>🎥 Video</h3><div class="slider"><button class="arrow" onclick="prevSlide()">◀</button><div class="slide active"><video controls width="250"><source src="video.mp4" type="video/mp4"></video></div><button class="arrow" onclick="nextSlide()">▶</button></div>`;
+  currentSlide=0;
+}
+function nextSlide(){const s=document.querySelectorAll(".slide");s[currentSlide].classList.remove("active");currentSlide=(currentSlide+1)%s.length;s[currentSlide].classList.add("active");}
+function prevSlide(){const s=document.querySelectorAll(".slide");s[currentSlide].classList.remove("active");currentSlide=(currentSlide-1+s.length)%s.length;s[currentSlide].classList.add("active");}
+
+// ============================================================
+// ADVENTURE (Battle)
+// ============================================================
+function playBattle(){
+  document.getElementById("swordSfx").currentTime=0;
+  document.getElementById("swordSfx").play();
+  const rb=document.getElementById("result");rb.innerHTML="⚔ Battle in progress...";
+  setTimeout(()=>{
+    const ch=Math.random();
+    if(ch<0.4){trophy+=10;rb.innerHTML="🏆 VICTORY! +10 Trophy";rb.style.color="#00ff88";}
+    else{trophy-=1;if(trophy<0)trophy=0;rb.innerHTML="💀 DEFEAT! -1 Trophy";rb.style.color="#ff4d4d";}
+    updateRank();updateMenuUI();
+    const t=document.getElementById("trophyUI"),r=document.getElementById("rankUI");
+    if(t)t.innerText=trophy;if(r)r.innerText=rank;
+  },1000);
+}
+
+function startAdventure(){
+  const content=document.getElementById('pageContent');
+  content.innerHTML=`<h2>⚔ Adventure Mode</h2>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
+      <div class="coin-badge">🪙 <span id="coinUI">${coins.toLocaleString()}</span></div>
+      <div class="trophy">🏆 <span id="trophyUI">${trophy}</span></div>
+      <div class="trophy">🎖 <span id="rankUI">${rank}</span></div>
+    </div>
+    <button class="btn" onclick="playBattle()">⚔ FIGHT</button>
+    <button class="btn" onclick="showPage('start')">🔙 Kembali</button>
+    <div id="result"></div>`;
+}
+
+// ============================================================
+// FISHING
+// ============================================================
+function startFishing(){
+  initQuests();
+  const content=document.getElementById('pageContent');
+  const charIdx = charRankList.indexOf(charRank);
+  let html = `<h2>🎣 Fishing</h2>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
+      <div class="coin-badge">🪙 <span id="coinUI">${coins.toLocaleString()}</span></div>
+      <div class="trophy">⭐ EXP: <b>${fishingExp}</b></div>
+      <div class="trophy">🎣 Lv: <b>${fishingLevel}</b></div>
+    </div>
+    <p style="font-size:12px;color:#aaa;margin-bottom:10px;">Pilih lokasi memancing:</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">`;
+
+  for (let map of fishingMaps) {
+    const ti = map.minRank === '-' ? 0 : charRankList.indexOf(map.minRank);
+    const locked = map.minRank !== '-' && charIdx < ti;
+    const isCur = currentFishingMap === map.id;
+    html += `<div onclick="${locked ? '' : `selectFishMap('${map.id}')`}" style="
+      display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;
+      cursor:${locked?'not-allowed':'pointer'};
+      border:2px solid ${isCur?'gold':locked?'rgba(100,100,100,.3)':map.color};
+      background:${isCur?'rgba(255,200,50,.12)':locked?'rgba(50,50,50,.2)':'rgba(0,0,0,.4)'};
+      opacity:${locked?.4:1};${isCur?'box-shadow:0 0 14px gold;':locked?'':('box-shadow:0 0 8px '+map.color+'33;')}
+      transition:.2s;" ${locked?'':` onmouseover="this.style.transform='scale(1.01)'" onmouseout="this.style.transform='scale(1)'"`}>
+      <div style="font-size:26px">${map.emoji}</div>
+      <div style="flex:1;text-align:left;">
+        <div style="font-weight:bold;color:${locked?'#777':isCur?'#ffd700':map.color};font-size:14px;">${map.name} ${isCur?'✓':''}</div>
+        <div style="font-size:11px;color:#aaa;">${map.desc}</div>
+        <div style="font-size:10px;color:#888;margin-top:2px;">Syarat: ${map.minRank==='-'?'Semua bisa':map.minRank} &nbsp;|&nbsp; 🔮 1 Secret Fish</div>
+      </div>
+      <div style="font-size:11px;color:${locked?'#555':'#ffd700'}">${locked?'🔒':'▶'}</div>
+    </div>`;
+  }
+
+  html += `</div>`;
+
+  if (currentFishingMap) {
+    const m = fishingMaps.find(x=>x.id===currentFishingMap);
+    html += `<div style="background:rgba(0,0,0,.4);border:2px solid ${m.color};border-radius:12px;padding:12px;margin-bottom:10px;">
+      <div style="font-size:14px;font-weight:bold;color:${m.color}">${m.emoji} ${m.name}</div>
+        <div style="font-size:11px;color:#aaa;margin:4px 0">Mencakup semua rarity: Common → Mythic + 1 Secret 🔮</div>
+      <button class="btn" onclick="goFishing()" style="margin-top:8px;">🎣 CAST</button>
+    </div>`;
+  } else {
+    html += `<div style="padding:10px;background:rgba(0,0,0,.3);border-radius:10px;color:#888;font-size:12px;text-align:center;margin-bottom:10px;">← Pilih lokasi dulu untuk memancing</div>`;
+  }
+
+  html += `<button class="btn" onclick="openIndex()">📖 Fish Index</button>
+    <button class="btn" onclick="openInventory()">👜 Inventory</button>
+    <button class="btn" onclick="openSellShop()">💰 Jual Ikan</button>
+    <button class="btn" onclick="showPage('start')">🔙 Kembali</button>
+    <div id="result"></div>`;
+
+  content.innerHTML = html;
+}
+
+function selectFishMap(id) {
+  currentFishingMap = id;
+  // Track quest: opened fishing map
+  incQuestCount('q_intro', 0);
+  startFishing();
+}
+
+function goFishing(){
+  if (!currentFishingMap) { alert("Pilih lokasi memancing dulu!"); return; }
+  document.getElementById("castSfx").currentTime=0; document.getElementById("castSfx").play();
+  const rb=document.getElementById("result"); if(!rb) return;
+  rb.innerHTML="🎣 Menunggu ikan...";
+
+  setTimeout(()=>{
+    const mapData = fishingMaps.find(m=>m.id===currentFishingMap);
+    if (!mapData) { rb.innerHTML="⚠ Error map."; return; }
+
+    // Build weighted pool from map's fish objects + secret fish
+    let pool = [...mapData.fish]; // each entry is already {name,rarity,icon,price,chance}
+
+    // Add secret fish
+    const sf = secretFishDB[mapData.secretFish];
+    if (sf) pool.push({name:mapData.secretFish, rarity:sf.rarity, icon:sf.icon, price:sf.price, chance:sf.chance});
+
+    if (!pool.length) { rb.innerHTML="💨 Tidak ada ikan di sini..."; return; }
+
+    // Weighted pick
+    let total = pool.reduce((s,f)=>s+f.chance,0);
+    let rand = Math.random()*total, cum=0, caught=null;
+    for (let f of pool) { cum+=f.chance; if(rand<=cum){caught=f;break;} }
+    if(!caught) caught = pool[0];
+
+    document.getElementById("catchSfx").currentTime=0; document.getElementById("catchSfx").play();
+    let ex=inventory.find(i=>i.name===caught.name);
+    if(ex) ex.count++;
+    else inventory.push({name:caught.name,rarity:caught.rarity,icon:caught.icon,count:1,price:caught.price});
+    fishingExp+=5;
+
+    // Quest tracking
+    incQuestCount('q_intro', 1);
+    // Map-specific quest tracking
+    const mapQuestMap = {pond:'q_intro',river:'q_mystic_river',lake:'q_crystal_lake',volcano:'q_volcanic',abyss:'q_ocean_abyss',heaven:'q_sky',void:'q_void',origin:'q_endgame'};
+    const mq = mapQuestMap[currentFishingMap];
+    if (mq) incQuestCount(mq, 0);
+    checkQuestProgress();
+
+    let rc=getRarityClass(caught.rarity);
+    const isSecret = caught.rarity==='Secret';
+    rb.innerHTML=`<div style="text-align:center;padding:12px;background:rgba(0,0,0,.4);border:1px solid ${isSecret?'#fff':'rgba(255,200,80,.3)'};border-radius:12px;${isSecret?'box-shadow:0 0 20px #fff,0 0 40px #888;':''}">
+      ${isSecret?'<div style="font-size:18px;color:#fff;font-weight:bold;margin-bottom:6px;">🌟 SECRET FISH!</div>':'<div style="color:#aaa;font-size:12px;margin-bottom:4px;">Kamu mendapatkan:</div>'}
+      <img src="${caught.icon}" width="60" style="margin:6px auto;display:block;border-radius:8px;"><br>
+      <b>${caught.name}</b><br>
+      <span class="${rc}">${caught.rarity}</span><br>
+      <small style="color:#ffd700">🪙${caught.price.toLocaleString()}</small>
+    </div>`;
+
+    updateFishingLevel();
+  },1500);
+}
+
+function updateFishingLevel(){if(fishingExp>=fishingLevel*20){fishingExp=0;fishingLevel++;alert("🎉 Level Mancing Naik ke Lv "+fishingLevel+"!");}}
+
+// ============================================================
+// RARITY / COLOR HELPERS
+// ============================================================
+function getRarityClass(r){const m={Common:"rarity-common",Uncommon:"rarity-uncommon",Rare:"rarity-rare",Epic:"rarity-epic",Legendary:"rarity-legendary",Mythic:"rarity-mythic",Secret:"rarity-secret"};return m[r]||"";}
+function getRarityColor(r){const m={Common:"#7CFC7C",Uncommon:"#4da6ff",Rare:"#b266ff",Epic:"#ff8800",Legendary:"#ffd700",Mythic:"#ff4dff",Secret:"#888"};return m[r]||"#aaa";}
+
+// ============================================================
+// ITEM SVG ICON GENERATOR
+// ============================================================
+function getItemSvg(id) {
+  const it=itemDB[id];
+  if(!it) return "";
+  const c1=it.color+"88", c2=it.color+"22";
+  const sym=encodeURIComponent(it.symbol||it.emoji||"?");
+  const col=encodeURIComponent(it.color||"#aaa");
+  const border=encodeURIComponent(it.color||"#aaa");
+  return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><radialGradient id='g' cx='50%25' cy='50%25' r='50%25'><stop offset='0%25' stop-color='${encodeURIComponent(c1)}'/><stop offset='100%25' stop-color='${encodeURIComponent(c2)}'/></radialGradient></defs><rect width='64' height='64' rx='12' fill='url(%23g)'/><rect x='3' y='3' width='58' height='58' rx='10' fill='none' stroke='${border}' stroke-width='2'/><text x='32' y='44' text-anchor='middle' font-size='28'>${sym}</text></svg>`;
+}
+
+// ============================================================
+// INVENTORY (Fish)
+// ============================================================
+const rarityOrder=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Secret"];
+let inventorySortMode="rarity";
+
+window.openInventory=function(){
+  let t=document.getElementById("result");if(!t)return;
+  if(!inventory||inventory.length===0){t.innerHTML="🎒 Inventory kosong!";return;}
+  renderInventory(t);
+};
+
+function renderInventory(target){
+  let sorted=[...inventory];
+  if(inventorySortMode==="rarity")sorted.sort((a,b)=>rarityOrder.indexOf(b.rarity)-rarityOrder.indexOf(a.rarity));
+  else if(inventorySortMode==="rarity-asc")sorted.sort((a,b)=>rarityOrder.indexOf(a.rarity)-rarityOrder.indexOf(b.rarity));
+  else if(inventorySortMode==="az")sorted.sort((a,b)=>a.name.localeCompare(b.name));
+  else if(inventorySortMode==="za")sorted.sort((a,b)=>b.name.localeCompare(a.name));
+  const bs=(mode)=>`padding:5px 10px;font-size:12px;border-radius:8px;cursor:pointer;border:1px solid gold;background:${inventorySortMode===mode?'rgba(255,200,80,.35)':'rgba(0,0,0,.4)'};color:#f5e6c8;font-family:Georgia,serif;`;
+  let html=`<h3>🎒 Inventory Ikan</h3>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;">
+      <button onclick="setInventorySort('rarity')" style="${bs('rarity')}">⬆ Langka</button>
+      <button onclick="setInventorySort('rarity-asc')" style="${bs('rarity-asc')}">⬇ Umum</button>
+      <button onclick="setInventorySort('az')" style="${bs('az')}">🔤 A→Z</button>
+      <button onclick="setInventorySort('za')" style="${bs('za')}">🔤 Z→A</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;">`;
+  for(let item of sorted){
+    let rc=getRarityClass(item.rarity),col=getRarityColor(item.rarity);
+    html+=`<div style="display:flex;flex-direction:column;align-items:center;padding:8px 4px;border:1px solid ${col};border-radius:10px;background:rgba(0,0,0,.45);box-shadow:0 0 8px ${col}55;">
+      <div style="width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:6px;background:rgba(0,0,0,.3);">
+        <img src="${item.icon}" style="width:100%;height:100%;object-fit:cover;margin:0;border-radius:6px;">
+      </div>
+      <div style="margin-top:5px;font-size:10px;text-align:center;line-height:1.4;">
+        <b style="font-size:10px;">${item.name}</b><br>
+        <span class="${rc}" style="font-size:9px;">${item.rarity}</span><br>
+        <span style="color:#ffd700;font-size:11px;font-weight:bold;">x${item.count}</span>
+      </div>
+    </div>`;
+  }
+  html+=`</div>`;target.innerHTML=html;
+}
+
+function setInventorySort(mode){inventorySortMode=mode;let t=document.getElementById("result");if(t)renderInventory(t);}
+
+function showItemDetail(id){
+  const it=itemDB[id];if(!it)return;
+  const owned=battleInventory.find(i=>i.id===id);
+  const col=getRarityColor(it.rarity);
+  const box=document.createElement("div");
+  box.style.cssText=`position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99999;background:rgba(10,5,0,.96);border:2px solid ${col};border-radius:16px;padding:24px;text-align:center;min-width:200px;`;
+  box.innerHTML=`<div style="width:80px;height:80px;margin:0 auto 10px;border-radius:12px;overflow:hidden;border:2px solid ${col};">
+    <img src="${getItemSvg(id)}" style="width:80px;height:80px;object-fit:cover;margin:0;border-radius:10px;">
+  </div>
+  <div style="font-size:16px;font-weight:bold;color:${col}">${it.name}</div>
+  <div style="font-size:12px;color:#aaa;margin:4px 0">${it.rarity}</div>
+  <div style="font-size:12px;margin:6px 0;color:#f5e6c8;">${it.desc||""}</div>
+  <div style="font-size:13px;color:#ffd700;">Dimiliki: <b>${owned?owned.count:0}</b></div>
+  <button onclick="this.parentElement.remove()" style="margin-top:12px;padding:6px 18px;border-radius:8px;border:1px solid #aaa;background:rgba(100,100,100,.3);color:#f5e6c8;cursor:pointer;">Tutup</button>`;
+  document.body.appendChild(box);
+}
+
+function addBattleItem(id){
+  let ex=battleInventory.find(i=>i.id===id);
+  if(ex)ex.count++;else battleInventory.push({id,count:1});
+}
+
+// ============================================================
+// ITEM INDEX MODAL
+// ============================================================
+function openItemIndex(){
+  document.getElementById("itemIndexModal").style.display="flex";
+  renderItemIndex();
+}
+function closeItemIndex(){document.getElementById("itemIndexModal").style.display="none";}
+
+function renderItemIndex(){
+  const box=document.getElementById("itemIndexContent");
+  let html=`<h3>📖 Item Index</h3><p style="font-size:11px;color:#aaa;margin-bottom:10px;">Semua item drop dari monster dungeon</p>`;
+  const grouped={};
+  for(let [id,it] of Object.entries(itemDB)){
+    if(!grouped[it.rarity])grouped[it.rarity]=[];
+    grouped[it.rarity].push({id,...it});
+  }
+  const orderR=["Common","Uncommon","Rare","Epic","Legendary","Mythic","Secret"];
+  for(let rr of orderR){
+    if(!grouped[rr])continue;
+    let col=getRarityColor(rr);
+    html+=`<h4 style="color:${col};border-bottom:1px solid ${col};padding-bottom:4px;margin-top:14px;">${rr}</h4>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px;">`;
+    for(let it of grouped[rr]){
+      let owned=battleInventory.find(i=>i.id===it.id);
+      html+=`<div style="text-align:center;padding:6px;border-radius:10px;border:1px solid ${col};background:rgba(0,0,0,.3);${owned?'box-shadow:0 0 10px '+col:'filter:grayscale(1);opacity:.4'};"
+        onclick="showItemDetail('${it.id}')">
+        <div style="width:40px;height:40px;margin:0 auto 4px;border-radius:6px;overflow:hidden;">
+          <img src="${getItemSvg(it.id)}" style="width:40px;height:40px;object-fit:cover;margin:0;border-radius:6px;">
+        </div>
+        <small style="font-size:9px;display:block;">${it.name}</small>
+        <small style="color:${col};font-size:8px;">${it.rarity}</small>
+        ${owned?`<small style="color:#ffd700;font-size:9px;font-weight:bold;">x${owned.count}</small>`:''}
+      </div>`;
+    }
+    html+=`</div>`;
+  }
+  box.innerHTML=html;
+}
+
+// ============================================================
+// SELL SHOP (Fish)
+// ============================================================
+let sellSelected={};
+window.openSellShop=function(){
+  let t=document.getElementById("result");if(!t)return;
+  if(!inventory||inventory.length===0){t.innerHTML="🎒 Inventory kosong!";return;}
+  sellSelected={};renderSellShop(t);
+};
+
+function renderSellShop(target){
+  let sorted=[...inventory].sort((a,b)=>rarityOrder.indexOf(b.rarity)-rarityOrder.indexOf(a.rarity));
+  let totalV=Object.entries(sellSelected).reduce((s,[n,q])=>{let i=inventory.find(x=>x.name===n);return s+(i?i.price*q:0);},0);
+  let totalQ=Object.values(sellSelected).reduce((s,v)=>s+v,0);
+  let html=`<h3>💰 Jual Ikan</h3>
+    <div style="background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.4);border-radius:10px;padding:10px;margin-bottom:12px;font-size:13px;">
+      <div>Dipilih: <b>${totalQ}</b> &nbsp;|&nbsp; Total: <b style="color:#ffd700">🪙${totalV.toLocaleString()}</b></div>
+      <div style="display:flex;gap:8px;margin-top:8px;justify-content:center;">
+        <button onclick="sellSelected={};renderSellShop(document.getElementById('result'))" style="padding:6px 12px;border-radius:8px;border:1px solid #aaa;background:rgba(100,100,100,.3);color:#f5e6c8;cursor:pointer;font-size:12px;">✖ Batal</button>
+        <button onclick="selectAllSell()" style="padding:6px 12px;border-radius:8px;border:1px solid gold;background:rgba(255,200,80,.2);color:#ffd700;cursor:pointer;font-size:12px;">☑ Semua</button>
+        <button onclick="confirmSell()" style="padding:6px 12px;border-radius:8px;border:1px solid #00ff88;background:rgba(0,200,100,.2);color:#00ff88;cursor:pointer;font-size:12px;font-weight:bold;">💰 JUAL</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;">`;
+  for(let item of sorted){
+    let col=getRarityColor(item.rarity),rc=getRarityClass(item.rarity);
+    let qty=sellSelected[item.name]||0,isSel=qty>0;
+    html+=`<div class="sell-item${isSel?' selected':''}" style="border:1px solid ${col};box-shadow:0 0 8px ${col}44;" onclick="toggleSellItem('${item.name.replace(/'/g,"\\'")}')">
+      <div class="sell-check">✓</div>
+      <div style="width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:6px;background:rgba(0,0,0,.3);">
+        <img src="${item.icon}" style="width:100%;height:100%;object-fit:cover;margin:0;border-radius:6px;">
+      </div>
+      <div style="margin-top:4px;font-size:9px;text-align:center;line-height:1.4;">
+        <b style="font-size:9px;">${item.name}</b><br>
+        <span class="${rc}" style="font-size:8px;">${item.rarity}</span><br>
+        <span style="color:#ffd700;font-size:10px;">x${item.count}</span>
+        ${isSel?`<div style="color:#ffd700;font-size:9px;font-weight:bold;">Jual:${qty}</div>`:''}
+      </div>
+    </div>`;
+  }
+  html+=`</div>`;target.innerHTML=html;
+}
+
+function toggleSellItem(name){
+  let item=inventory.find(i=>i.name===name);if(!item)return;
+  if(!sellSelected[name])sellSelected[name]=0;
+  sellSelected[name]++;if(sellSelected[name]>item.count)sellSelected[name]=0;
+  if(sellSelected[name]===0)delete sellSelected[name];
+  renderSellShop(document.getElementById("result"));
+}
+function selectAllSell(){for(let item of inventory)sellSelected[item.name]=item.count;renderSellShop(document.getElementById("result"));}
+function confirmSell(){
+  let total=0,qty=0;
+  for(let[name,q]of Object.entries(sellSelected)){let i=inventory.find(x=>x.name===name);if(i&&q>0){total+=i.price*q;qty+=q;i.count-=q;}}
+  inventory=inventory.filter(i=>i.count>0);coins+=total;sellSelected={};updateMenuUI();
+  let t=document.getElementById("result");
+  if(t)t.innerHTML=`<div style="padding:20px;text-align:center;background:rgba(0,200,100,.1);border:1px solid #00ff88;border-radius:12px;">
+    <div style="font-size:24px">💰 Terjual!</div><div>${qty} item berhasil dijual</div>
+    <div style="font-size:20px;color:#ffd700;font-weight:bold;">+🪙${total.toLocaleString()}</div>
+    <button onclick="openSellShop()" style="margin-top:12px;padding:8px 20px;border-radius:8px;border:1px solid gold;background:rgba(255,200,80,.2);color:#ffd700;cursor:pointer;">💰 Jual Lagi</button>
+  </div>`;
+}
+
+// ============================================================
+// DUNGEON SYSTEM
+// ============================================================
+const dungeonTiers=[
+  {id:"E_slime", name:"Cave Slime",       emoji:"🟢", minRank:"-",   rows:3,cols:3, coins:20,    color:"#44ff44", label:"—"},
+  {id:"E_goblin",name:"Goblin Cave",      emoji:"👺", minRank:"E",   rows:3,cols:4, coins:50,    color:"#88cc44", label:"E"},
+  {id:"D",       name:"Dark Forest",      emoji:"🔵", minRank:"D",   rows:3,cols:5, coins:150,   color:"#4da6ff", label:"D"},
+  {id:"C",       name:"Haunted Ruins",    emoji:"🟣", minRank:"C",   rows:4,cols:5, coins:300,   color:"#b266ff", label:"C"},
+  {id:"B",       name:"Dragon's Den",     emoji:"🟠", minRank:"B",   rows:4,cols:5, coins:600,   color:"#ff8800", label:"B"},
+  {id:"A",       name:"Abyssal Fortress", emoji:"🟡", minRank:"A",   rows:5,cols:5, coins:1200,  color:"#ffd700", label:"A"},
+  {id:"S",       name:"Heaven's Breach",  emoji:"💜", minRank:"S",   rows:5,cols:6, coins:3000,  color:"#ff4dff", label:"S"},
+  {id:"S+",      name:"Seraph Sanctum",   emoji:"✨", minRank:"S+",  rows:5,cols:6, coins:6000,  color:"#ffffcc", label:"S+"},
+  {id:"SS",      name:"Void Realm",       emoji:"⚫", minRank:"SS",  rows:5,cols:6, coins:10000, color:"#888",    label:"SS"},
+  {id:"SS+",     name:"Abyss Paradox",    emoji:"🕳", minRank:"SS+", rows:5,cols:6, coins:20000, color:"#cc00ff", label:"SS+"},
+  {id:"SSS",     name:"Origin of Chaos",  emoji:"🌀", minRank:"SSS", rows:6,cols:6, coins:40000, color:"#ff0",    label:"SSS"},
+  {id:"SSS+",    name:"Beyond Existence", emoji:"✦",  minRank:"SSS+",rows:6,cols:6, coins:100000,color:"#ffffff", label:"SSS+"},
+  {id:"Z",       name:"Zero World",       emoji:"0",  minRank:"Z",   rows:6,cols:7, coins:500000,color:"#ff0000", label:"Z"},
+];
+
+function startDungeon(){
+  const content=document.getElementById('pageContent');
+  const charIdx=charRankList.indexOf(charRank);
+  let html=`<h2>🗺 Dungeon</h2>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
+      <div class="coin-badge">🪙 ${coins.toLocaleString()}</div>
+      <div class="trophy">⚔ <span class="${getCharRankClass(charRank)}">${displayRank(charRank)}</span></div>
+    </div>
+    <p style="font-size:12px;color:#aaa;">Pilih tier dungeon sesuai rankmu</p>
+    <div style="display:flex;flex-direction:column;gap:8px;">`;
+  for(let tier of dungeonTiers){
+    let ti = tier.minRank === "-" ? 0 : charRankList.indexOf(tier.minRank);
+    let myIdx = charRankList.indexOf(charRank);
+    // No-rank dungeon is always accessible; others need matching rank index
+    let locked = tier.minRank === "-" ? false : myIdx < ti;
+    let mons=monsterDB[tier.id]||[];
+    let monsPreview=mons.map(m=>`<span style="font-size:16px" title="${m.name}">${m.emoji}</span>`).join(" ");
+    // Stage label
+    let stageLabel="";
+    if(tier.label&&tier.label.includes("+"))stageLabel=`<span style="font-size:10px;color:#ff8800;margin-left:4px;">[Hard]</span>`;
+    else if(tier.label==="Z")stageLabel=`<span style="font-size:10px;color:#ff0000;margin-left:4px;">[EXTREME]</span>`;
+    html+=`<div onclick="${locked?'':` enterDungeon('${tier.id}')`}" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;cursor:${locked?'not-allowed':'pointer'};border:2px solid ${locked?'rgba(100,100,100,.3)':tier.color};background:${locked?'rgba(50,50,50,.2)':'rgba(0,0,0,.4)'};opacity:${locked?.4:1};${locked?'':'box-shadow:0 0 10px '+tier.color+'33;'}transition:.2s;"
+      ${locked?'':` onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'"`}>
+      <div style="font-size:24px">${tier.emoji}</div>
+      <div style="text-align:left;flex:1;">
+        <div style="font-weight:bold;color:${locked?'#777':tier.color};font-size:14px;">[${tier.label||tier.id}] ${tier.name}${stageLabel}</div>
+        <div style="font-size:11px;color:#aaa;">Syarat: ${tier.minRank==='-'?'<span style="color:#44ff44">Semua bisa masuk</span>':tier.minRank} | 🪙${tier.coins}/room | ${monsPreview}</div>
+      </div>
+      <div style="font-size:11px;color:${locked?'#666':'#ffd700'}">${locked?'🔒':'▶'}</div>
+    </div>`;
+  }
+  html+=`</div><button class="btn" onclick="showPage('start')" style="margin-top:14px;">🔙 Kembali</button>`;
+  content.innerHTML=html;
+}
+
+function enterDungeon(tierId){
+  currentDungeonTier=dungeonTiers.find(t=>t.id===tierId);
+  dungeonMap=generateDungeonMap(currentDungeonTier.rows,currentDungeonTier.cols);
+  for(let r=0;r<dungeonMap.length;r++)for(let c=0;c<dungeonMap[r].length;c++)if(dungeonMap[r][c].type==="start")dungeonPos={r,c};
+
+  // Quest tracking — entering dungeon
+  if(tierId==="E_slime") incQuestCount('q_first_rank', 0);
+  if(tierId==="E_goblin") incQuestCount('q_rank_d', 0, 0); // entering, not clearing
+  checkQuestProgress();
+
+  renderDungeonView();
+}
+
+function generateDungeonMap(rows,cols){
+  let map=[];
+  for(let r=0;r<rows;r++){map[r]=[];for(let c=0;c<cols;c++)map[r][c]={type:"empty",visited:false,accessible:false};}
+  let path=[],r=0,c=0;
+  map[r][c]={type:"start",visited:false,accessible:true};path.push({r,c});
+  let steps=Math.floor(rows*cols*.65);
+  for(let i=0;i<steps;i++){
+    let dirs=[{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}].filter(d=>{let nr=r+d.dr,nc=c+d.dc;return nr>=0&&nr<rows&&nc>=0&&nc<cols;});
+    if(!dirs.length)break;
+    let d=dirs[Math.floor(Math.random()*dirs.length)];r+=d.dr;c+=d.dc;
+    if(map[r][c].type==="empty"){
+      let rand=Math.random();
+      let type=rand<.12?"treasure":rand<.16?"boss":"room";
+      map[r][c]={type,visited:false,accessible:false};path.push({r,c});
+    }
+  }
+  if(!path.some(p=>map[p.r][p.c].type==="boss")&&path.length>2)map[path[path.length-1].r][path[path.length-1].c].type="boss";
+  markAccessible(map,0,0,rows,cols);
+  return map;
+}
+
+function markAccessible(map,sr,sc,rows,cols){
+  let queue=[{r:sr,c:sc}],vis=new Set();vis.add(sr+","+sc);
+  while(queue.length){
+    let{r,c}=queue.shift();if(map[r][c].type==="empty")continue;
+    map[r][c].accessible=true;
+    [{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}].forEach(d=>{
+      let nr=r+d.dr,nc=c+d.dc;
+      if(nr>=0&&nr<rows&&nc>=0&&nc<cols&&!vis.has(nr+","+nc)&&map[nr][nc].type!=="empty"){vis.add(nr+","+nc);queue.push({r:nr,c:nc});}
+    });
+  }
+}
+
+function renderDungeonView(){
+  const content=document.getElementById('pageContent');
+  const tier=currentDungeonTier;
+  const{r:pr,c:pc}=dungeonPos;
+  let rooms=dungeonMap.flat().filter(c=>c.type==="room"&&!c.visited).length;
+  let boss=dungeonMap.flat().filter(c=>c.type==="boss"&&!c.visited).length;
+  let treasure=dungeonMap.flat().filter(c=>c.type==="treasure"&&!c.visited).length;
+
+  let mapHtml=`<div class="dungeon-map" style="grid-template-columns:repeat(${tier.cols},1fr);">`;
+  for(let r=0;r<tier.rows;r++){
+    for(let c=0;c<tier.cols;c++){
+      let cell=dungeonMap[r][c];
+      if(cell.type==="empty"){mapHtml+=`<div class="map-cell empty"></div>`;continue;}
+      let isHere=r===pr&&c===pc;
+      let icon=isHere?"✨":(cell.visited?"🌫":(cell.type==="start"?"🚪":cell.type==="boss"?"💀":cell.type==="treasure"?"💎":"⚔"));
+      let cls=`map-cell ${cell.type}${isHere?" current":""}${cell.visited&&!isHere?" visited":""}${!cell.accessible?" locked":""}`;
+      let click=!cell.visited&&cell.accessible&&!isHere&&isAdj(r,c,pr,pc);
+      mapHtml+=`<div class="${cls}" ${click?`onclick="moveToCell(${r},${c})"`:''} title="${cell.type}">${icon}</div>`;
+    }
+  }
+  mapHtml+=`</div>`;
+
+  let cellHere=dungeonMap[pr][pc];
+  let actionHtml="";
+  if(!cellHere.visited){
+    if(cellHere.type==="room"||cellHere.type==="boss"){
+      actionHtml=`<button class="btn" onclick="startRoomBattle()" style="background:linear-gradient(180deg,#7a2222,#2a0e0e);${cellHere.type==='boss'?'border-color:#ff5050;':''}">${cellHere.type==="boss"?"💀 FIGHT BOSS":"⚔ FIGHT Room"}</button>`;
+    } else if(cellHere.type==="treasure"){
+      actionHtml=`<button class="btn" onclick="openTreasure()" style="background:linear-gradient(180deg,#4a6b22,#1a2a0e);">💎 Buka Treasure</button>`;
+    }
+  }
+
+  content.innerHTML=`
+    <h2 style="color:${tier.color}">${tier.emoji} [${tier.label||tier.id}] ${tier.name}</h2>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:8px;">
+      <div class="coin-badge">🪙 <span id="coinUI">${coins.toLocaleString()}</span></div>
+      <div class="trophy">⚔ <span class="${getCharRankClass(charRank)}">${displayRank(charRank)}</span></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;font-size:12px;margin-bottom:8px;">
+      <span>⚔${rooms}</span><span>💎${treasure}</span><span>💀${boss}</span>
+    </div>
+    <div style="display:flex;gap:6px;justify-content:center;font-size:10px;color:#aaa;margin-bottom:8px;">
+      <span>🟦Start</span><span>⬛Room</span><span>💛Treasure</span><span>🔴Boss</span><span>✨Kamu</span>
+    </div>
+    ${mapHtml}
+    <div style="font-size:11px;color:#aaa;margin:6px 0;">📍 Klik kamar sebelah untuk pindah</div>
+    ${actionHtml}
+    <div id="dungeonResult" style="margin-top:8px;"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+      <button onclick="startDungeon()" style="flex:1;padding:8px;border-radius:10px;border:1px solid #ff6666;background:rgba(200,50,50,.2);color:#ff6666;cursor:pointer;font-size:12px;">🚪 Keluar Dungeon</button>
+    </div>
+  `;
+}
+
+function isAdj(r,c,pr,pc){return(Math.abs(r-pr)===1&&c===pc)||(Math.abs(c-pc)===1&&r===pr);}
+function moveToCell(r,c){dungeonPos={r,c};renderDungeonView();}
+
+// ============================================================
+// ROOM BATTLE — Pick 3 random monsters, fight one by one
+// ============================================================
+function startRoomBattle(){
+  const tier=currentDungeonTier;
+  const pool=monsterDB[tier.id]||[];
+  if(!pool.length)return;
+
+  // Pick 3 random monsters (with repeat possible)
+  let monsters=[];
+  for(let i=0;i<3;i++){
+    let m=pool[Math.floor(Math.random()*pool.length)];
+    monsters.push({...m,currentHp:m.hp});
+  }
+  currentBattle={monsters,current:0,tier,isBoss:dungeonMap[dungeonPos.r][dungeonPos.c].type==="boss"};
+  renderBattleScene();
+}
+
+function renderBattleScene(){
+  const b=currentBattle;
+  const content=document.getElementById('pageContent');
+  const tier=b.tier;
+  const m=b.monsters[b.current];
+  if(!m){completeBattle();return;}
+
+  const charAtk = Math.floor((10+(charRankList.indexOf(charRank)*8)+(charLevel*2)) * (1 + charAtkBonus/100) * (shopBuffs.atk_scroll>0?1.15:1));
+  const availSkills = getAvailableSkills();
+
+  let prevHtml="";
+  for(let i=0;i<b.monsters.length;i++){
+    let mon=b.monsters[i];
+    let status=mon.currentHp<=0?"✅":(i===b.current?"⚔":"⏳");
+    prevHtml+=`<span style="font-size:18px;opacity:${i===b.current?1:.5}">${mon.emoji}${status}</span>`;
+  }
+
+  // Skills buttons
+  let skillsHtml = availSkills.map(s=>{
+    const cd = skillCooldowns[s.id]||0;
+    return `<button onclick="useSkill('${s.id}')" ${cd>0?'disabled':''} style="
+      padding:8px 6px;border-radius:8px;border:1px solid ${cd>0?'#444':s.color};
+      background:${cd>0?'rgba(50,50,50,.3)':'rgba(0,0,0,.4)'};color:${cd>0?'#555':s.color};
+      cursor:${cd>0?'not-allowed':'pointer'};font-size:11px;text-align:center;flex:1;min-width:60px;">
+      ${s.emoji}<br><span style="font-size:10px">${s.name}</span>${cd>0?`<br><span style="font-size:9px;color:#aaa">CD:${cd}</span>`:''}
+    </button>`;
+  }).join('');
+
+  // Usable craft items in battle
+  let itemsHtml = craftInventory.length>0 ? craftInventory.map(it=>`
+    <button onclick="useCraftItem('${it.id}',true);renderBattleScene()" style="
+      padding:6px 8px;border-radius:8px;border:1px solid #4da6ff;background:rgba(30,80,180,.2);
+      color:#4da6ff;cursor:pointer;font-size:11px;">
+      ${it.symbol||'📦'} ${it.name} x${it.count}
+    </button>`).join('') : '<span style="color:#666;font-size:11px;">Tidak ada item</span>';
+
+  // HP bar color
+  const hpPct = charHp/charHpMax*100;
+  const hpColor = hpPct>60?'#00cc44':hpPct>30?'#ffaa00':'#ff3300';
+  const monHpPct = Math.max(0,m.currentHp/m.hp*100);
+
+  content.innerHTML=`
+    <h2 style="color:${tier.color};font-size:16px;">${b.isBoss?"💀 BOSS":"⚔ Battle"} [${tier.label||tier.id}]</h2>
+    <div style="font-size:11px;color:#aaa;margin-bottom:8px;">${prevHtml} &nbsp; Monster ${b.current+1}/3</div>
+
+    <div class="battle-scene" style="padding:12px;">
+      <!-- Monster -->
+      <div class="monster-card">
+        <div style="font-size:46px;margin-bottom:4px">${m.emoji}</div>
+        <div style="font-size:12px;font-weight:bold;color:${m.color}">${m.name}</div>
+        <div class="hp-bar-wrap"><div class="hp-bar" id="monHpBar" style="width:${monHpPct}%;background:linear-gradient(90deg,#ff4444,#ff8800)"></div></div>
+        <div style="font-size:10px;color:#aaa" id="monHpText">${m.currentHp}/${m.hp} HP</div>
+        <div style="font-size:10px;color:#ff8888">⚔${m.atk}</div>
+      </div>
+      <div class="vs-text">VS</div>
+      <!-- Player -->
+      <div class="monster-card">
+        <div style="font-size:46px;margin-bottom:4px">${prestigeLevel>0?'♾':'🧙'}</div>
+        <div style="font-size:12px;font-weight:bold;color:#ffd700">You ${prestigeLevel>0?'[P'+prestigeLevel+']':''}</div>
+        <div class="hp-bar-wrap"><div id="playerHpBar" style="height:100%;border-radius:999px;width:${hpPct}%;background:linear-gradient(90deg,${hpColor},${hpColor}88);transition:.4s;"></div></div>
+        <div style="font-size:10px;color:#aaa" id="playerHpText">${charHp}/${charHpMax} HP ${charShield>0?'🛡':''}</div>
+        <div style="font-size:10px;color:#88ff88">⚔${charAtk}</div>
+        <div style="font-size:9px;color:${getCharRankClass(charRank)}">${displayRank(charRank)}</div>
+      </div>
+    </div>
+
+    <div id="battleLog" style="min-height:44px;background:rgba(0,0,0,.3);border-radius:8px;padding:8px;margin:8px 0;font-size:12px;color:#f5e6c8;">Pilih aksi!</div>
+
+    <!-- Action buttons -->
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+      <button onclick="attackMonster()" style="flex:1;padding:10px;border-radius:10px;border:1px solid #ff8800;background:rgba(200,100,0,.25);color:#ff8800;cursor:pointer;font-size:13px;font-weight:bold;">⚔ Serang</button>
+      <button onclick="fleeRoom()" style="flex:1;padding:10px;border-radius:10px;border:1px solid #aaa;background:rgba(100,100,100,.2);color:#aaa;cursor:pointer;font-size:13px;">🏃 Kabur</button>
+    </div>
+
+    <!-- Skills -->
+    ${availSkills.length>0?`
+    <div style="background:rgba(0,0,0,.3);border-radius:10px;padding:8px;margin-bottom:6px;">
+      <div style="font-size:10px;color:#aaa;margin-bottom:6px;">⚡ Skills:</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;">${skillsHtml}</div>
+    </div>`:''}
+
+    <!-- Items -->
+    ${craftInventory.length>0?`
+    <div style="background:rgba(0,0,60,.3);border-radius:10px;padding:8px;">
+      <div style="font-size:10px;color:#aaa;margin-bottom:6px;">🎒 Items:</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;">${itemsHtml}</div>
+    </div>`:''}
+  `;
+}
+
+function useSkill(skillId) {
+  const s = skillDB[skillId]; if (!s) return;
+  if ((skillCooldowns[skillId]||0) > 0) return;
+  const b = currentBattle;
+  const m = b.monsters[b.current];
+  const res = s.effect(b);
+  skillCooldowns[skillId] = s.cooldown;
+  // Apply damage
+  if (res.dmg > 0 && m) {
+    m.currentHp = Math.max(0, m.currentHp - res.dmg);
+  }
+  showBattleLog(res.log);
+  if (m && m.currentHp <= 0) {
+    setTimeout(()=>monsterDefeated(), 800);
+  } else {
+    // Monster counterattacks
+    setTimeout(()=>monsterCounterAttack(res.log), 600);
+  }
+}
+
+function monsterCounterAttack(prevLog) {
+  const b = currentBattle;
+  const m = b.monsters[b.current];
+  if (!m || m.currentHp <= 0) return;
+  // Reduce skill cooldowns
+  for (let k in skillCooldowns) if (skillCooldowns[k]>0) skillCooldowns[k]--;
+
+  let monDmg = Math.floor(m.atk * (0.7 + Math.random()*.6));
+  if (charShield > 0) {
+    charShield = 0;
+    showBattleLog(prevLog + '<br>🛡 Shield menyerap serangan!');
+  } else {
+    if (shopBuffs.def_scroll > 0) { monDmg = Math.floor(monDmg * 0.7); shopBuffs.def_scroll--; }
+    charHp = Math.max(0, charHp - monDmg);
+    showBattleLog(prevLog + `<br>↩ ${m.name}: <b style="color:#ff4444">-${monDmg} HP</b> (${charHp}/${charHpMax}HP)`);
+    // Update player HP bar
+    const phb = document.getElementById('playerHpBar');
+    if (phb) phb.style.width = (charHp/charHpMax*100) + '%';
+    const pht = document.getElementById('playerHpText');
+    if (pht) pht.innerText = `${charHp}/${charHpMax} HP`;
+    if (charHp <= 0) {
+      if (hasRevive) {
+        hasRevive = false;
+        charHp = Math.floor(charHpMax * 0.5);
+        showBattleLog('🌅 Phoenix Elixir! Auto-revive! HP: ' + charHp);
+      } else {
+        showBattleLog('💀 Kamu dikalahkan!');
+        setTimeout(()=>{ currentBattle=null; renderDungeonView(); }, 1500);
+        return;
+      }
+    }
+  }
+}
+
+function monsterDefeated() {
+  const b = currentBattle;
+  const m = b.monsters[b.current];
+  const tier = b.tier;
+  // Give drops
+  let drops = getMonsterDrops(m, tier.id);
+  let dropHtml = drops.map(d=>`<span style="color:${getRarityColor(itemDB[d.id]?itemDB[d.id].rarity:'Common')}">${itemDB[d.id]?itemDB[d.id].emoji:'?'}${itemDB[d.id]?itemDB[d.id].name:d.id}</span>`).join(', ');
+  let coinGain = Math.floor((tier.coins + Math.random()*tier.coins*.5) * prestigeBonus);
+  coins += coinGain;
+  charExp += Math.floor((20 + charRankList.indexOf(tier.id||"E")*10) * (1 + charExpBonus/100));
+  checkCharLevelUp();
+  updateMenuUI();
+  // Reduce all cooldowns by 1 on kill
+  for (let k in skillCooldowns) if (skillCooldowns[k]>0) skillCooldowns[k]--;
+  // Track achievements
+  questCounters["dungeon_total"] = (questCounters["dungeon_total"]||0)+1;
+  if (b.isBoss && b.current===2) questCounters["boss_killed"] = (questCounters["boss_killed"]||0)+1;
+  checkAchievements();
+  showBattleLog(`✅ ${m.name} dikalahkan! +🪙${coinGain} ${dropHtml?'| Drop: '+dropHtml:''}`);
+  b.current++;
+  setTimeout(()=>{
+    if (b.current >= b.monsters.length) completeBattle();
+    else renderBattleScene();
+  }, 1500);
+}
+
+function attackMonster(){
+  const b=currentBattle;
+  const m=b.monsters[b.current];
+  const charAtk = Math.floor((10+(charRankList.indexOf(charRank)*8)+(charLevel*2)) * (1+charAtkBonus/100) * (shopBuffs.atk_scroll>0?1.15:1));
+  if (shopBuffs.atk_scroll > 0) shopBuffs.atk_scroll--;
+  // Reduce cooldowns
+  for (let k in skillCooldowns) if (skillCooldowns[k]>0) skillCooldowns[k]--;
+
+  let playerDmg=Math.floor(charAtk*(0.8+Math.random()*.4));
+  m.currentHp=Math.max(0, m.currentHp-playerDmg);
+
+  const bar=document.getElementById("monHpBar");
+  if(bar)bar.style.width=Math.max(0,m.currentHp/m.hp*100)+"%";
+  const htxt=document.getElementById("monHpText");
+  if(htxt)htxt.innerText=`${m.currentHp}/${m.hp} HP`;
+
+  if(m.currentHp<=0){
+    setTimeout(()=>monsterDefeated(), 400);
+  } else {
+    monsterCounterAttack(`⚔ Serangan: <b style="color:#00ff88">-${playerDmg} HP</b>`);
+  }
+}
+
+function getMonsterDrops(monster, tierId) {
+  let result=[];
+  let dropPool=monster.drops||[];
+  // Each drop slot has 60% chance, boss has guaranteed
+  for(let dropId of dropPool){
+    let chance=0.55;
+    if(Math.random()<chance){
+      addBattleItem(dropId);
+      result.push({id:dropId,qty:1});
+    }
+  }
+  return result;
+}
+
+function checkCharLevelUp() {
+  if(charExp>=charLevel*50){
+    charExp-=charLevel*50;charLevel++;
+    recalcStats();
+    const box=document.createElement("div");
+    box.style.cssText="position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);z-index:99999;background:rgba(0,0,0,.9);border:2px solid #ffd700;border-radius:14px;padding:20px 40px;text-align:center;";
+    box.innerHTML=`<div style="font-size:22px">⬆ Level Up!</div><div style="font-size:36px;color:#ffd700">Lv ${charLevel}</div><div style="font-size:12px;color:#aaa;margin-top:4px;">HP Max: ${charHpMax}</div>`;
+    document.body.appendChild(box);setTimeout(()=>box.remove(),2000);
+  }
+}
+
+function completeBattle(){
+  const {r,c}=dungeonPos;
+  dungeonMap[r][c].visited=true;
+  updateMenuUI();
+
+  // Quest tracking — count cleared rooms per dungeon tier
+  const dungeonQuestStep = {
+    "E_slime":["q_first_rank",1],
+    "E_goblin":["q_rank_d",0],
+    "D":["q_rank_d",2],
+    "C":["q_rank_c",0],
+    "B":["q_rank_b",0],
+    "A":["q_rank_a",0],
+    "S":["q_rank_s",0]
+  };
+  if (currentDungeonTier) {
+    const entry = dungeonQuestStep[currentDungeonTier.id];
+    if (entry) incQuestCount(entry[0], entry[1]);
+  }
+  checkQuestProgress();
+
+  const content=document.getElementById('pageContent');
+  content.innerHTML=`
+    <h2 style="color:#00ff88">🏆 Selesai!</h2>
+    <div style="padding:20px;background:rgba(0,200,100,.1);border:1px solid #00ff88;border-radius:14px;margin:10px 0;">
+      <div style="font-size:20px">Semua monster dikalahkan!</div>
+      <div style="font-size:14px;color:#ffd700;margin-top:8px;">Periksa Training untuk item drop & rank up</div>
+    </div>
+    <button class="btn" onclick="renderDungeonView()">🗺 Lanjut Dungeon</button>
+    <button class="btn" onclick="startTraining()">🏋 Training</button>
+    <button class="btn" onclick="showQuestPage()">📜 Quest Log</button>
+  `;
+  currentBattle=null;
+}
+
+function fleeRoom(){
+  currentBattle=null;renderDungeonView();
+  const dr=document.getElementById("dungeonResult");
+  if(dr)dr.innerHTML=`<div style="color:#ff8800;font-size:13px;">🏃 Kabur dari pertarungan!</div>`;
+}
+
+function openTreasure(){
+  const tier=currentDungeonTier;
+  const{r,c}=dungeonPos;
+  dungeonMap[r][c].visited=true;
+  let bonus=Math.floor(tier.coins*(1+Math.random()*2));
+  coins+=bonus;updateMenuUI();
+  const dr=document.getElementById("dungeonResult");
+  if(dr)dr.innerHTML=`<div style="color:#ffd700;">💎 Treasure! +🪙${bonus}</div>`;
+  setTimeout(renderDungeonView,1200);
+}
+
+// ============================================================
+// FISH INDEX
+// ============================================================
+function openIndex(){gamePaused=true;document.getElementById("indexModal").style.display="flex";renderIndex();}
+function closeIndex(){gamePaused=false;document.getElementById("indexModal").style.display="none";}
+function renderIndex(){
+  let box=document.getElementById("indexContent");
+  const charIdx = charRankList.indexOf(charRank);
+  let html=`<h3>📖 Fish Index</h3><p style="font-size:11px;color:#aaa;margin-bottom:10px;">Setiap lokasi memancing memiliki ikan unik semua rarity</p>`;
+
+  for(let map of fishingMaps){
+    const locked = map.minRank !== '-' && charIdx < charRankList.indexOf(map.minRank);
+    html+=`<div style="margin-bottom:14px;">
+      <h4 style="color:${map.color};border-bottom:1px solid ${map.color};padding-bottom:4px;margin:0 0 8px;font-size:13px;">
+        ${map.emoji} ${map.name} ${locked?'🔒':''}
+      </h4>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">`;
+
+    // Regular fish
+    for(let fish of map.fish){
+      const owned = inventory.find(i=>i.name===fish.name);
+      const col = getRarityColor(fish.rarity);
+      html+=`<div style="text-align:center;padding:5px;border-radius:8px;border:1px solid ${col};background:rgba(0,0,0,.3);
+        ${owned?'box-shadow:0 0 8px '+col:'filter:grayscale(1);opacity:.4'};">
+        <img src="${fish.icon}" width="36" style="margin-bottom:3px;border-radius:4px;"><br>
+        <small style="font-size:8px;display:block;color:${col}">${fish.rarity}</small>
+        <small style="font-size:8px;display:block;">${fish.name}</small>
+        ${owned?`<small style="color:#ffd700;font-size:8px;">x${owned.count}</small>`:''}
+      </div>`;
+    }
+
+    // Secret fish
+    const sf = secretFishDB[map.secretFish];
+    if(sf){
+      const owned = inventory.find(i=>i.name===map.secretFish);
+      html+=`<div style="text-align:center;padding:5px;border-radius:8px;border:1px solid #fff;background:rgba(0,0,0,.5);
+        ${owned?'box-shadow:0 0 12px #fff,0 0 20px #888':'filter:grayscale(1);opacity:.3'};">
+        <img src="${sf.icon}" width="36" style="margin-bottom:3px;border-radius:4px;"><br>
+        <small style="font-size:8px;display:block;color:#fff">Secret 🔮</small>
+        <small style="font-size:8px;display:block;">${owned?map.secretFish:'???'}</small>
+        ${owned?`<small style="color:#ffd700;font-size:8px;">x${owned.count}</small>`:''}
+      </div>`;
+    }
+
+    html+=`</div></div>`;
+  }
+  box.innerHTML=html;
+}
+
+// ============================================================
+// MUSIC
+// ============================================================
+function toggleMute(){
+  isMuted=!isMuted;
+  let music=document.getElementById("bgMusic"),btn=document.getElementById("muteBtn");
+  let sword=document.getElementById("swordSfx"),cast=document.getElementById("castSfx"),catchS=document.getElementById("catchSfx");
+  if(isMuted){if(music)music.pause();[sword,cast,catchS].forEach(a=>{if(a)a.muted=true;});if(btn){btn.innerText="🔇 Sound OFF";btn.style.background="#ff4d4d";}}
+  else{if(music)music.play();[sword,cast,catchS].forEach(a=>{if(a)a.muted=false;});if(btn){btn.innerText="🔊 Sound ON";btn.style.background="";}}
+}
+function changeMusic(file){const m=document.getElementById("bgMusic");m.querySelector("source").src=file;m.load();if(!isMuted)m.play();}
+
+// ============================================================
+// BUBBLES
+// ============================================================
+// ============================================================
+// SHOP PAGE
+// ============================================================
+function showShopPage() {
+  const content = document.getElementById('pageContent');
+  let html = `<h2>🏪 Toko Tavern</h2>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;">
+      <div class="coin-badge">🪙 <span id="shopCoin">${coins.toLocaleString()}</span></div>
+      ${dungeonKeys.silver>0?`<div class="trophy">🗝 x${dungeonKeys.silver}</div>`:''}
+      ${dungeonKeys.gold>0?`<div class="trophy">🔑 x${dungeonKeys.gold}</div>`:''}
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">`;
+
+  for (let item of shopDB) {
+    const canAfford = coins >= item.price;
+    html += `<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;
+      border:1px solid ${canAfford?'rgba(255,200,80,.4)':'rgba(100,100,100,.3)'};
+      background:rgba(0,0,0,.4);opacity:${canAfford?1:.7};">
+      <div style="font-size:28px">${item.emoji}</div>
+      <div style="flex:1;text-align:left;">
+        <div style="font-weight:bold;font-size:14px;">${item.name}</div>
+        <div style="font-size:11px;color:#aaa;">${item.desc}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:13px;color:#ffd700;font-weight:bold;">🪙${item.price.toLocaleString()}</div>
+        <button onclick="buyShopItem('${item.id}');showShopPage()" style="margin-top:4px;padding:4px 12px;border-radius:8px;
+          border:1px solid ${canAfford?'#00ff88':'#666'};background:${canAfford?'rgba(0,200,100,.2)':'rgba(50,50,50,.3)'};
+          color:${canAfford?'#00ff88':'#666'};cursor:${canAfford?'pointer':'not-allowed'};font-size:12px;">
+          ${canAfford?'Beli':'Kurang'}
+        </button>
+      </div>
+    </div>`;
+  }
+  html += `</div><button class="btn" onclick="showPage('start')">🔙 Kembali</button>`;
+  content.innerHTML = html;
+}
+
+// ============================================================
+// CRAFT PAGE
+// ============================================================
+function showCraftPage() {
+  incQuestCount('q_craft_e', 0);
+  recalcStats();
+  const content = document.getElementById('pageContent');
+  const charIdx = charRankList.indexOf(charRank);
+
+  // Equipment slots display
+  const slotInfo = {
+    weapon:{label:"⚔ Weapon",  color:"#ff8800"},
+    armor: {label:"🛡 Armor",   color:"#4da6ff"},
+    relic: {label:"💍 Relic",   color:"#cc00ff"},
+  };
+  let equippedHtml = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;">`;
+  for (let [slot, info] of Object.entries(slotInfo)) {
+    const eq = equippedItems[slot];
+    equippedHtml += `<div style="padding:8px;border-radius:10px;border:2px solid ${eq?info.color:'rgba(100,100,100,.3)'};background:rgba(0,0,0,.4);text-align:center;">
+      <div style="font-size:10px;color:${info.color};margin-bottom:4px;">${info.label}</div>
+      ${eq ? `
+        <div style="font-size:20px">${eq.emoji}</div>
+        <div style="font-size:9px;color:${eq.color};font-weight:bold;">${eq.name}</div>
+        <div style="font-size:8px;color:#aaa;">${Object.entries(eq.stats||{}).map(([k,v])=>`+${v}${k==='hp'?'HP':k==='atk'?'%ATK':k==='def'?'%DEF':'%EXP'}`).join(' ')}</div>
+        <button onclick="equipItem('${eq.id}')" style="margin-top:4px;font-size:9px;padding:2px 8px;border-radius:6px;border:1px solid #ff6666;background:rgba(200,50,50,.2);color:#ff6666;cursor:pointer;">Lepas</button>
+      ` : `<div style="font-size:28px;opacity:.3">❔</div><div style="font-size:10px;color:#555">Kosong</div>`}
+    </div>`;
+  }
+  equippedHtml += `</div>`;
+
+  // Stat summary
+  let statHtml = `<div style="background:rgba(0,0,0,.3);border:1px solid rgba(255,200,80,.2);border-radius:10px;padding:10px;margin-bottom:14px;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;">
+    <div>❤ HP: <b style="color:#ff4444">${charHp}/${charHpMax}</b></div>
+    <div>⚔ ATK Bonus: <b style="color:#ff8800">+${charAtkBonus}%</b></div>
+    <div>🛡 DEF Bonus: <b style="color:#4da6ff">+${charDefBonus}%</b></div>
+    <div>⭐ EXP Bonus: <b style="color:#ffd700">+${charExpBonus}%</b></div>
+  </div>`;
+
+  // Craft recipes — tabbed by category
+  const tiers = ["E","D","C","B","A","S","SS","SSS"];
+  const slots = ["weapon","armor","relic","consumable"];
+  const slotLabels = {weapon:"⚔ Senjata",armor:"🛡 Armor",relic:"💍 Relic",consumable:"🧪 Consumable"};
+  let recipesHtml = '';
+  for (let slot of slots) {
+    const recipes = craftDB.filter(r=>r.slot===slot);
+    recipesHtml += `<div style="margin-bottom:10px;">
+      <div style="font-size:12px;color:#aaa;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:4px;">${slotLabels[slot]}</div>`;
+    for (let r of recipes) {
+      const reqIdx = r.reqRank==="-" ? 0 : charRankList.indexOf(r.reqRank);
+      const rankLocked = charIdx < reqIdx;
+      const alreadyOwned = craftInventory.find(i=>i.id===r.id);
+      const isEquipped = Object.values(equippedItems).some(e=>e&&e.id===r.id);
+      let canCraft = !rankLocked;
+      let ingHtml = '';
+      for (let ing of r.ingredients) {
+        const it = itemDB[ing.id];
+        const owned = battleInventory.find(i=>i.id===ing.id);
+        const have = owned ? owned.count : 0;
+        const ok = have >= ing.qty;
+        if (!ok) canCraft = false;
+        ingHtml += `<span style="font-size:10px;color:${ok?'#00ff88':'#ff6666'};margin-right:4px;">${it?it.emoji:'?'}${have}/${ing.qty}</span>`;
+      }
+      const statsText = Object.entries(r.stats||{}).map(([k,v])=>`+${v}${k==='hp'?'HP':k==='atk'?'%ATK':k==='def'?'%DEF':'%EXP'}`).join(' ');
+      recipesHtml += `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;
+        border:1px solid ${rankLocked?'rgba(80,80,80,.3)':canCraft?'rgba(100,200,50,.4)':'rgba(200,100,50,.3)'};
+        background:rgba(0,0,0,.3);margin-bottom:6px;opacity:${rankLocked?.5:1};">
+        <div style="font-size:24px;flex-shrink:0">${r.emoji}</div>
+        <div style="flex:1;text-align:left;">
+          <div style="font-size:12px;font-weight:bold;color:${getRarityColor(r.rarity)}">${r.name} <span style="font-size:10px;color:#aaa">[Tier ${r.tier}]</span></div>
+          <div style="font-size:10px;color:#4da6ff">${statsText}</div>
+          <div style="font-size:10px;color:#aaa">${r.desc}</div>
+          <div style="margin-top:3px;">${ingHtml}</div>
+          ${rankLocked?`<div style="font-size:9px;color:#ff6666;">🔒 Butuh Rank ${r.reqRank}</div>`:''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
+          ${!rankLocked?`<button onclick="doCraft('${r.id}')" ${canCraft?'':'disabled'} style="padding:5px 10px;border-radius:8px;
+            border:1px solid ${canCraft?'#00ff88':'#555'};background:${canCraft?'rgba(0,200,100,.2)':'rgba(50,50,50,.3)'};
+            color:${canCraft?'#00ff88':'#555'};cursor:${canCraft?'pointer':'not-allowed'};font-size:11px;">
+            🔨 Craft
+          </button>`:''}
+          ${(alreadyOwned && ["weapon","armor","relic"].includes(r.slot))?`<button onclick="equipItem('${r.id}')" style="padding:5px 10px;border-radius:8px;
+            border:1px solid ${isEquipped?'#ff6666':'#ffd700'};background:${isEquipped?'rgba(200,50,50,.2)':'rgba(200,160,0,.2)'};
+            color:${isEquipped?'#ff6666':'#ffd700'};cursor:pointer;font-size:11px;">
+            ${isEquipped?'🔓 Lepas':'⚡ Pakai'}
+          </button>`:''}
+          ${(alreadyOwned && r.slot==="consumable")?`<button onclick="useCraftItem('${r.id}');showCraftPage()" style="padding:5px 10px;border-radius:8px;
+            border:1px solid #4da6ff;background:rgba(50,100,200,.2);color:#4da6ff;cursor:pointer;font-size:11px;">
+            ✨ Pakai (x${alreadyOwned.count})
+          </button>`:''}
+        </div>
+      </div>`;
+    }
+    recipesHtml += `</div>`;
+  }
+
+  content.innerHTML = `<h2>🔨 Craft Workshop</h2>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
+      <div class="coin-badge">🪙 ${coins.toLocaleString()}</div>
+      <div class="trophy">🔨 Crafted: ${craftHistory.length}</div>
+    </div>
+    ${statHtml}
+    <div style="font-size:12px;color:#88aaff;margin-bottom:8px;">⚡ Equipment Terpasang:</div>
+    ${equippedHtml}
+    <div style="font-size:12px;color:#aaa;margin-bottom:8px;">📋 Resep Craft:</div>
+    ${recipesHtml}
+    <button class="btn" onclick="showPage('start')">🔙 Kembali</button>`;
+}
+
+function doCraft(recipeId) {
+  const recipe = craftDB.find(r=>r.id===recipeId);
+  if (!recipe) return;
+  // Check rank
+  if (recipe.reqRank !== "-" && charRankList.indexOf(charRank) < charRankList.indexOf(recipe.reqRank)) {
+    alert(`🔒 Butuh Rank ${recipe.reqRank} untuk craft ini!`); return;
+  }
+  // Check ingredients
+  for (let ing of recipe.ingredients) {
+    const owned = battleInventory.find(i=>i.id===ing.id);
+    if (!owned || owned.count < ing.qty) {
+      const it = itemDB[ing.id];
+      alert(`❌ ${it?it.name:ing.id} kurang! (Butuh ${ing.qty})`); return;
+    }
+  }
+  // Deduct
+  for (let ing of recipe.ingredients) {
+    const owned = battleInventory.find(i=>i.id===ing.id);
+    owned.count -= ing.qty;
+  }
+  battleInventory = battleInventory.filter(i=>i.count>0);
+  // Add to inventory
+  addCraftItem(recipe);
+  craftHistory.push(recipeId);
+  recalcStats();
+  checkAchievements();
+  checkQuestProgress();
+
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99999;background:rgba(0,0,0,.97);border:2px solid #00ff88;border-radius:16px;padding:22px 36px;text-align:center;max-width:280px;";
+  box.innerHTML = `<div style="font-size:24px">🔨 Craft Berhasil!</div>
+    <div style="font-size:22px;margin:8px 0">${recipe.emoji}</div>
+    <div style="font-size:16px;font-weight:bold;color:${getRarityColor(recipe.rarity)}">${recipe.name}</div>
+    ${recipe.slot!=="consumable"?`<div style="font-size:12px;color:#4da6ff;margin-top:4px;">${Object.entries(recipe.stats||{}).map(([k,v])=>`+${v}${k==='hp'?'HP':k==='atk'?'%ATK':k==='def'?'%DEF':'%EXP'}`).join(', ')}</div>`:''}
+    <div style="font-size:11px;color:#aaa;margin-top:4px;">${recipe.desc}</div>
+    ${recipe.slot!=="consumable"?`<div style="font-size:11px;color:#ffd700;margin-top:6px;">Buka halaman Craft untuk pasang item!</div>`:''}
+    <button onclick="this.parentElement.remove();showCraftPage()" style="margin-top:12px;padding:6px 18px;border-radius:8px;border:1px solid #00ff88;background:rgba(0,200,100,.15);color:#00ff88;cursor:pointer;">OK</button>`;
+  document.body.appendChild(box);
+}
+
+// ============================================================
+// ACHIEVEMENT PAGE
+// ============================================================
+function showAchievementPage() {
+  checkAchievements();
+  const content = document.getElementById('pageContent');
+  const done = Object.keys(achievements).length;
+  const total = Object.keys(achievementDB).length;
+  const pct = Math.round(done/total*100);
+
+  let html = `<h2>🏆 Achievement</h2>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
+      <div class="trophy">🏆 ${done}/${total} (${pct}%)</div>
+      <div class="coin-badge">🪙 ${coins.toLocaleString()}</div>
+    </div>
+    <div style="background:rgba(0,0,0,.3);border-radius:10px;height:8px;overflow:hidden;margin-bottom:14px;">
+      <div style="height:100%;background:linear-gradient(90deg,#ffd700,#ff8800);width:${pct}%;border-radius:10px;transition:.5s;"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">`;
+
+  for (let [id, ach] of Object.entries(achievementDB)) {
+    const isDone = !!achievements[id];
+    html += `<div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;
+      border:1px solid ${isDone?'rgba(255,215,0,.5)':'rgba(100,100,100,.25)'};
+      background:${isDone?'rgba(50,40,0,.4)':'rgba(0,0,0,.3)'};opacity:${isDone?1:.7};">
+      <div style="font-size:24px">${ach.emoji}</div>
+      <div style="flex:1;text-align:left;">
+        <div style="font-size:13px;font-weight:bold;color:${isDone?'#ffd700':'#888'}">${ach.title}</div>
+        <div style="font-size:11px;color:#aaa">${ach.desc}</div>
+        <div style="font-size:11px;color:#ffd700">Reward: 🪙${ach.reward.coins.toLocaleString()}</div>
+      </div>
+      <div style="font-size:22px">${isDone?'✅':'🔒'}</div>
+    </div>`;
+  }
+  html += `</div><button class="btn" onclick="showPage('start')">🔙 Kembali</button>`;
+  content.innerHTML = html;
+}
+
+// ============================================================
+// BUBBLES
+// ============================================================
+function createBubble(){
+  const b=document.createElement("div");b.classList.add("bubble");
+  b.style.left=Math.random()*window.innerWidth+"px";
+  const sz=Math.random()*12+5;b.style.width=sz+"px";b.style.height=sz+"px";
+  b.style.animationDuration=(Math.random()*4+4)+"s";
+  document.body.appendChild(b);setTimeout(()=>b.remove(),8000);
+}
+setInterval(createBubble,300);
+</script>
+</body>
+</html>
